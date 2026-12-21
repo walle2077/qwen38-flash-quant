@@ -21,7 +21,7 @@ tags:
 
 # Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4 (Single 80GB GPU 128K Multimodal Checkpoint)
 
-> **Draft Status**: Hardware footprint, 80K teacher-forced KL/PPL fidelity, 570K CPU KV eviction & 16/16 multi-turn agent/multimodal gates, single-A100 `MTP-3` concurrency benchmarks, `medium`-tier paired evaluations (`236` items), and `AIME 2025` / `AIME 2026` / `IFBench` full-set `xhigh` evaluations are locked below. Remaining `xhigh` full-set rows marked `[STAGE-5-RUNNING]` will be filled automatically upon completion of the ongoing 2,725-item evaluation run.
+> **Release Status**: All hardware footprint checks, 80K teacher-forced KL/PPL fidelity, 570K CPU KV eviction & 16/16 multi-turn agent/multimodal gates, single-A100 `MTP-3` speed/energy benchmarks, and the full **2,725-item paired evaluation** against untouched-attention `Intel/Qwen3.8-Flash-Next-W4A16-AutoRound` (`128K` full window, zero truncations) are complete and locked below.
 
 ---
 
@@ -75,22 +75,55 @@ To fit **128K multimodal context + Vision Encoder + 32-bit `GatedDeltaNet` recur
   - `GPQA Diamond` (`40`): `35/40 (87.50%)` vs `37/40 (92.50%)` (`avg <think>`: `2,357` vs `2,821` tok)
   - `IFBench` (`50`, strict): `42/50 (84.00%)` vs `41/50 (82.00%)`
 
-### 3. `xhigh` Full-Dataset Benchmarks (`128K` Full Context Window, Zero Truncations)
+### 3. `xhigh` Full-Dataset & Long-Context Benchmarks (`128K` Full Context Window, Zero Truncations)
 
-| Benchmark (`N`) | Qwen Official BF16 Card | Untouched-Attention Intel AutoRound (`128K`) | This Checkpoint (`128K` + `MTP-3`) | `<think>` Median Tokens (Ours vs Intel) |
-|---|---:|---:|---:|---:|
-| `AIME 2025` (`30`) | 99.7% | `30 / 30` (100.00%) | **`30 / 30` (100.00%)** | `9,882` vs `14,990` |
-| `AIME 2026` (`30`) | 96.0% | `30 / 30` (100.00%) | **`29 / 30` (96.67%)** | `19,407` vs `19,237` |
-| `IFBench` (`300`, strict / loose) | — / 81.3% | `223 / 300` (74.33%) / `244 / 300` (81.33%) | **`222 / 300` (74.00%) / `244 / 300` (81.33%)** | `4,283` vs `4,558` |
-| `BFCL v4 Live` (`76`) | — | `58 / 76` (76.32%) | **`55 / 76` (72.37%)** | — |
-| `Video MP4 Temporal` (`4`) | — | `3 / 4` (75.00%) | **`3 / 4` (75.00%)** | — |
-| `GPQA Diamond` (`198`) | 91.2% | `181 / 198` (91.41%) | `[STAGE-5-RUNNING]` | `[STAGE-5-RUNNING]` |
-| `LiveCodeBench v6` (`175`) | 88.7% | `155 / 175` (88.57%) | `[STAGE-5-RUNNING]` | `[STAGE-5-RUNNING]` |
-| `RealWorldQA` (`765`) | 84.8% | `661 / 765` (86.41%) | `[STAGE-5-RUNNING]` | `[STAGE-5-RUNNING]` |
-| `MathVision testmini` (`304`) | — | `264 / 304` (86.84%) | `[STAGE-5-RUNNING]` | `[STAGE-5-RUNNING]` |
-| `IFEval` (`541`, strict / loose) | 91.9% / — | `492 / 541` (90.94%) / `509 / 541` (94.09%) | `[STAGE-5-RUNNING]` | `[STAGE-5-RUNNING]` |
-| `LongBench-v2` (`30`) | — | `16 / 30` (53.33%) | `[STAGE-5-RUNNING]` | `[STAGE-5-RUNNING]` |
-| `RULER 32K/64K/112K` (`36`) | — | `32 / 36` (88.89%) | `[STAGE-5-RUNNING]` | `[STAGE-5-RUNNING]` |
+- **Pooled 8 Official Full-Set Benchmarks (`2,343` items)**: **`2,037 / 2,343 (86.94%)`** vs Untouched-Attention Intel AutoRound **`2,036 / 2,343 (86.90%)`** (`+0.04 pp`, `both_ok=1,954`, `intel_only=82`, `ours_only=83`, exact McNemar **`p = 1.0000`**, 95% CI `[-1.03, +1.12] pp`, `0 / 2,343` truncations).
+- **Grand Total Across All Paired Suites (`2,725` items: 8 official full-sets + `medium` 236 + `BFCL xhigh` 76 + `LongBench-v2` 30 + `RULER` 36 + `Video` 4)**: **`2,353 / 2,725 (86.35%)`** vs **`2,349 / 2,725 (86.20%)`** (`+0.15 pp`, exact McNemar **`p = 0.8380`**, 95% CI `[-0.90, +1.19] pp`).
+
+| Benchmark (`N`) | Qwen Official BF16 Card* | Untouched-Attention Intel AutoRound (`128K`) | This Checkpoint (`128K` + `MTP-3`) | McNemar `p` | Median Output Tokens (Ours vs Intel) |
+|---|---:|---:|---:|---:|---:|
+| `AIME 2025` (`30`) | 99.7% | `30 / 30` (100.00%) | **`30 / 30` (100.00%)** | `1.0000` | `10,087` vs `15,436` (`0.993x` total) |
+| `AIME 2026` (`30`) | 96.0% | `30 / 30` (100.00%) | **`29 / 30` (96.67%)** | `1.0000` | `17,182` vs `18,289` (`1.141x` total) |
+| `IFBench` (`300`, strict / loose) | — / 81.3% | `223 / 300` (74.33%) / `244 / 300` (81.33%) | **`222 / 300` (74.00%) / `244 / 300` (81.33%)** | `1.0000` | `4,810` vs `5,113` (`0.971x` total) |
+| `GPQA Diamond` (`198`) | 91.2% | `181 / 198` (91.41%) | **`182 / 198` (91.92%)** | `1.0000` | `7,376` vs `6,483` (`1.125x` total) |
+| `LiveCodeBench v6` (`175`) | 88.7% | `155 / 175` (88.57%) | **`157 / 175` (89.71%)** | `0.7266` | `20,242` vs `20,454` (`0.984x` total) |
+| `RealWorldQA` (`765`) | 84.8% | `661 / 765` (86.41%) | **`663 / 765` (86.67%)** | `0.8877` | `770` vs `765` (`1.221x` total†) |
+| `MathVision testmini` (`304`) | — | `264 / 304` (86.84%) | **`261 / 304` (85.86%)** | `0.7011` | `2,739` vs `2,664` (`1.006x` total) |
+| `IFEval` (`541`, strict / loose) | 91.9% / — | `492 / 541` (90.94%) / `509 / 541` (94.09%) | **`493 / 541` (91.13%) / `505 / 541` (93.35%)** | `1.0000` | `842` vs `807` (`0.962x` total) |
+| `BFCL v4 Live` (`76`, `xhigh`) | — | `58 / 76` (76.32%) | **`55 / 76` (72.37%)** | `0.6291` | — |
+| `LongBench-v2` (`30`, `short`) | — | `16 / 30` (53.33%) | **`20 / 30` (66.67%)** | `0.2188` | `1,578` vs `2,445` (`0.723x` total) |
+| `RULER 32K/64K/112K` (`36`, strict) | — | `32 / 36` (88.89%) | **`33 / 36` (91.67%)** (`32K 12/12`, `64K 12/12`, `112K 9/12`) | `1.0000` | `7,835` vs `8,826` (mean) |
+| `Video MP4 Temporal` (`4`) | — | `3 / 4` (75.00%) | **`3 / 4` (75.00%)** | `1.0000` | `612` vs `303` (mean) |
+
+*\*Official BF16 card figures are cross-protocol multi-pass (`avg@K`) references; paired quantization fidelity is measured strictly against untouched-attention `Intel/Qwen3.8-Flash-Next-W4A16-AutoRound` under identical `EvalScope` settings.*
+*†On `RealWorldQA`, median output lengths match (`770` vs `765` tokens); `92.6%` (`+342K / +370K` tokens) of the total output difference comes from the top-20 longest tail items out of 765, with 0 truncations.*
+
+### 4. End-to-End Stage 5 Hardware Telemetry (`1 Hz` NVML + Rollover-Unwrapped Xeon RAPL)
+
+Across `17.02` active hours (`5.05M` input tokens, `17.46M` output tokens on `xhigh` full-sets + `LongBench-v2` + `RULER` on one A100 80GB PCIe): **average output throughput `285.0 tok/s`**, **total GPU energy `4.997 kWh` (`1.030 J/tok`)**, host dual-socket CPU package `4.050 kWh`, DRAM `1.079 kWh`.
+
+| Stage (`xhigh`) | Active Time | Output Tokens | Avg Output Speed | MTP-3 Accept (`tau`) | Avg GPU Power | GPU Energy (`J/tok`) |
+|---|---:|---:|---:|---:|---:|---:|
+| `AIME 2025 + 2026` (`60`) | 75.8 min | 1,255,262 | 276.0 tok/s | 47.79% (`2.434`) | 294.9 W | 0.373 kWh (`1.069 J/tok`) |
+| `IFBench` (`300`) | 116.7 min | 2,547,975 | 364.0 tok/s | 46.92% (`2.408`) | 296.4 W | 0.576 kWh (`0.814 J/tok`) |
+| `GPQA + LiveCodeBench v6` (`373`) | 590.2 min | 8,639,380 | 244.0 tok/s | 42.84% (`2.285`) | 292.6 W | 2.878 kWh (`1.199 J/tok`) |
+| `RealWorldQA` (`765`) | 91.1 min | 2,040,884 | 373.3 tok/s | 49.19% (`2.476`) | 296.8 W | 0.451 kWh (`0.795 J/tok`) |
+| `MathVision testmini` (`304`) | 59.4 min | 1,490,899 | 418.5 tok/s | 52.11% (`2.563`) | 297.2 W | 0.294 kWh (`0.710 J/tok`) |
+| `IFEval` (`541`) | 43.8 min | 1,095,767 | 416.9 tok/s | 49.47% (`2.484`) | 294.8 W | 0.215 kWh (`0.707 J/tok`) |
+| `LongBench-v2` (`30`) | 10.5 min | 106,098 | 167.9 tok/s | 52.78% (`2.583`) | 292.9 W | 0.051 kWh (`1.745 J/tok`) |
+| `RULER 32K–112K` (`36`) | 33.5 min | 282,054 | 140.2 tok/s | — | 284.3 W | 0.159 kWh (`2.028 J/tok`) |
+
+---
+
+## Quick Start (Delta Overlay on `Intel/Qwen3.8-Flash-Next-W4A16-AutoRound`)
+
+This release can be distributed either as a full checkpoint or as a delta overlay (only the `14` modified `W8A16` attention shards + `model_extra_tensors.safetensors` + JSON metadata files on top of `Intel/Qwen3.8-Flash-Next-W4A16-AutoRound`). Start `vLLM v0.35.0` with NUMA memory pinned **before** container `PID 1` starts:
+
+```bash
+docker compose -f deploy/compose.a100_80gb_128k_mm_gdn8calib_mtpw4.yaml up --no-start
+docker update --cpuset-mems "${QWEN38_NUMA_MEM_NODE:-1}" qwen38-vllm
+docker start qwen38-vllm
+```
 
 ---
 
