@@ -7,6 +7,9 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
+import subprocess
+import sys
 import time
 from pathlib import Path
 from typing import Any
@@ -39,6 +42,86 @@ BFCL_DATASET_ARGS: dict[str, Any] = {
 }
 
 
+OFFLINE_ARROW_MAP: dict[tuple[str, str], str] = {
+    (
+        "AI-ModelScope/gpqa_diamond",
+        "train",
+    ): "AI-ModelScope_gpqa_diamond-90b43b6c3a7b2ed31bfb52f32ae2b2bd",
+    (
+        "evalscope/livecodebench_code_generation_lite_parquet",
+        "test",
+    ): "evalscope_livecodebench_code_generation_lite_parquet-319d35f7303b06941e24d6eacc61f799",
+    (
+        "lmms-lab/RealWorldQA",
+        "test",
+    ): "lmms-lab_RealWorldQA-60dae81c42ac7812cab25d3b0d68df1a",
+    (
+        "evalscope/MathVision",
+        "testmini",
+    ): "evalscope_MathVision-4d0e24d47d00ddd3938a01390daffb6f",
+    (
+        "opencompass/ifeval",
+        "train",
+    ): "opencompass_ifeval-c21bb6cf358a0b734cc646b63c38f9dc",
+    (
+        "ZhipuAI/LongBench-v2",
+        "train",
+    ): "ZhipuAI_LongBench-v2-0054213697ccd4bf1ad9e9638671bcf6",
+}
+
+
+def install_offline_arrow_loader(arrow_dir: Path) -> None:
+    import datasets
+    from evalscope.api.dataset.hub import DatasetHub
+
+    os.environ["HF_HUB_OFFLINE"] = "1"
+    os.environ["HF_DATASETS_OFFLINE"] = "1"
+
+    def _offline_load(
+        self: Any,
+        split: str,
+        subset: str = "default",
+        *,
+        _snapshot_cache_dir: Any = None,
+        **kwargs: Any,
+    ) -> Any:
+        key = (self.data_id_or_path, split)
+        folder = OFFLINE_ARROW_MAP.get(key)
+        if not folder:
+            raise FileNotFoundError(
+                f"Offline Arrow cache missing for dataset={self.data_id_or_path!r} split={split!r} subset={subset!r}"
+            )
+        target = arrow_dir / folder
+        if not target.is_dir():
+            raise FileNotFoundError(f"Offline Arrow directory not found: {target}")
+        return datasets.load_from_disk(str(target))
+
+    DatasetHub.load = _offline_load  # type: ignore[method-assign]
+
+
+def capture_telemetry_snapshot(
+    out_json: Path, local_telemetry_script: Path | None
+) -> None:
+    eff_local = local_telemetry_script
+    if eff_local is None and os.environ.get("QWEN38_LOCAL_TELEMETRY_SCRIPT"):
+        eff_local = Path(os.environ["QWEN38_LOCAL_TELEMETRY_SCRIPT"])
+    if eff_local is not None:
+        out_json.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run(
+            [
+                sys.executable,
+                str(eff_local),
+                "snapshot",
+                "--out",
+                str(out_json),
+            ],
+            check=False,
+            timeout=25.0,
+        )
+    else:
+        remote_g001_snapshot(out_json)
+
+
 def run_evalscope_stage(
     group_name: str,
     effort: str,
@@ -50,6 +133,7 @@ def run_evalscope_stage(
     batch_size: int,
     max_tokens: int | None = None,
     limit: int | None = None,
+    local_telemetry_script: Path | None = None,
 ) -> dict[str, Any]:
     work_dir.mkdir(parents=True, exist_ok=True)
     snap0 = work_dir / "telemetry_t0.json"
@@ -79,7 +163,7 @@ def run_evalscope_stage(
 
     if snap0.exists() and not (work_dir / "telemetry_t0_initial.json").exists():
         (work_dir / "telemetry_t0_initial.json").write_bytes(snap0.read_bytes())
-    remote_g001_snapshot(snap0)
+    capture_telemetry_snapshot(snap0, local_telemetry_script)
     t0 = time.time()
     m_before = fetch_vllm_metrics(base_url)
 
@@ -122,7 +206,7 @@ def run_evalscope_stage(
     run_task(task_cfg=cfg)
     dt = time.time() - t0
     m_after = fetch_vllm_metrics(base_url)
-    remote_g001_snapshot(snap1)
+    capture_telemetry_snapshot(snap1, local_telemetry_script)
     fine_diff = local_diff_snapshots(snap0, snap1, diff_out)
     spec_delta = diff_spec_metrics(m_before, m_after)
     gen_tok = spec_delta["generation_tokens_delta"]
@@ -158,7 +242,22 @@ def main() -> None:
         default="Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4",
         help="Strict primary served model ID check (P1-3) so we never evaluate a stale container.",
     )
+    parser.add_argument(
+        "--offline-arrow-dir",
+        type=Path,
+        default=None,
+    )
+    parser.add_argument(
+        "--local-telemetry-script",
+        type=Path,
+        default=None,
+    )
     args = parser.parse_args()
+
+    if args.offline_arrow_dir is not None:
+        install_offline_arrow_loader(args.offline_arrow_dir)
+    if args.local_telemetry_script is not None:
+        os.environ["QWEN38_LOCAL_TELEMETRY_SCRIPT"] = str(args.local_telemetry_script)
 
     full_dir = args.root_dir / "passes_fullset" / args.tag
     med_dir = args.root_dir / "passes" / args.tag
