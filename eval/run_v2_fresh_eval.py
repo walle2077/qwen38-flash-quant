@@ -199,6 +199,7 @@ def run_evalscope_stage(
         eval_batch_size=batch_size,
         limit=limit,
         use_cache=resume_cache,
+        rerun_review=bool(resume_cache),
         seed=42,
         work_dir=str(work_dir),
         no_timestamp=True,
