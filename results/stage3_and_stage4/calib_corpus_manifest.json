@@ -1,0 +1,27 @@
+{
+  "recipe": "public_train_splits_v2_gpt63_audited",
+  "calib_path": "calib_public_v2/calib_corpus.jsonl",
+  "calib_count": 256,
+  "calib_sha256": "387a88d64a1bffef9f1d85e02bea0535ccf547b4fc8d977c0981eb24a81448a5",
+  "dev_path": "calib_public_v2/dev_corpus.jsonl",
+  "dev_count": 32,
+  "dev_sha256": "a080febdaebddb39c7cd2ff4bf5acafdaf9c00116ff86f423578738575679b8c",
+  "modality_weights": {
+    "prose_code_long": 0.25,
+    "chat_math_reasoning": 0.25,
+    "tool_function_calling": 0.15,
+    "natural_photo_vqa": 0.12,
+    "chart_table_ocr": 0.12,
+    "science_geometry_diagram": 0.11
+  },
+  "dropped_eval_overlaps": 13,
+  "sources": [
+    "NeelNanda/pile-10k (train)",
+    "HuggingFaceH4/ultrachat_200k (train_sft)",
+    "openai/gsm8k (main/train)",
+    "NousResearch/hermes-function-calling-v1 (func-calling.json)",
+    "detection-datasets/coco (train)",
+    "HuggingFaceM4/ChartQA (train)",
+    "derek-thomas/ScienceQA (train, image!=None)"
+  ]
+}

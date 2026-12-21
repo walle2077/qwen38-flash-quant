@@ -1,0 +1,102 @@
+{
+  "base_url": "http://172.28.0.1:6004/v1",
+  "model_id": "Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4",
+  "hybrid_cache_eviction_gate": {
+    "session_a_prompt_tokens": 40608,
+    "filler_total_prompt_tokens": 570920,
+    "filler_answers_all_exact": true,
+    "cold_a1_elapsed_s": 0.55,
+    "restored_a2_elapsed_s": 0.73,
+    "restored_cached_tokens": 40000,
+    "restored_cache_hit_pct": 98.45,
+    "kv_offload_d2h_stored_gb": 0.0,
+    "kv_offload_h2d_restored_mb": 1273.96,
+    "cross_session_leak_detected": false,
+    "restored_answer_exact": true,
+    "greedy_96tok_continuation_exact_match": true,
+    "passed": true
+  },
+  "agent_gate_medium": {
+    "effort": "medium",
+    "passed": 8,
+    "total": 8,
+    "episodes": [
+      {
+        "episode": "ep01_rice_entity_disambiguation",
+        "passed": true
+      },
+      {
+        "episode": "ep02_sql_error_self_correction",
+        "passed": true
+      },
+      {
+        "episode": "ep03_coding_half_open_interval_fix",
+        "passed": true
+      },
+      {
+        "episode": "ep04_neg_quoted_tool_markup_no_phantom_call",
+        "passed": true
+      },
+      {
+        "episode": "ep05_neg_irrelevant_tool_refusal",
+        "passed": true
+      },
+      {
+        "episode": "ep06_streaming_sse_parallel_tool_calls",
+        "passed": true
+      },
+      {
+        "episode": "ep07_four_image_cross_table_sum",
+        "passed": true
+      },
+      {
+        "episode": "ep08_video_mp4_temporal_and_token_budget",
+        "video_prompt_tokens": 1107,
+        "video_multimodal_tokens": 1038,
+        "passed": true
+      }
+    ]
+  },
+  "agent_gate_xhigh": {
+    "effort": "xhigh",
+    "passed": 8,
+    "total": 8,
+    "episodes": [
+      {
+        "episode": "ep01_rice_entity_disambiguation",
+        "passed": true
+      },
+      {
+        "episode": "ep02_sql_error_self_correction",
+        "passed": true
+      },
+      {
+        "episode": "ep03_coding_half_open_interval_fix",
+        "passed": true
+      },
+      {
+        "episode": "ep04_neg_quoted_tool_markup_no_phantom_call",
+        "passed": true
+      },
+      {
+        "episode": "ep05_neg_irrelevant_tool_refusal",
+        "passed": true
+      },
+      {
+        "episode": "ep06_streaming_sse_parallel_tool_calls",
+        "passed": true
+      },
+      {
+        "episode": "ep07_four_image_cross_table_sum",
+        "passed": true
+      },
+      {
+        "episode": "ep08_video_mp4_temporal_and_token_budget",
+        "video_prompt_tokens": 1149,
+        "video_multimodal_tokens": 1038,
+        "passed": true
+      }
+    ]
+  },
+  "overall_gate_passed": true
+}

@@ -1,0 +1,1101 @@
+{
+  "dst_model_dir": "<MODEL_ROOT>/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4",
+  "quantized_matrix_count": 156,
+  "exempt_qsa_layer_ids": [],
+  "modified_shard_count": 14,
+  "mean_dev_output_snr_db": 50.423,
+  "layer_reports": [
+    {
+      "prefix": "model.language_model.layers.0.linear_attn.in_proj_qkv",
+      "dev_rel_mse_nat": 2.6378030728897417e-06,
+      "dev_rel_mse_act": 2.6192333336599136e-06,
+      "dev_output_snr_db": 55.818,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.0.linear_attn.in_proj_z",
+      "dev_rel_mse_nat": 1.7673161995530793e-06,
+      "dev_rel_mse_act": 1.7569519910891397e-06,
+      "dev_output_snr_db": 57.552,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.0.linear_attn.out_proj",
+      "dev_rel_mse_nat": 5.078405137202999e-06,
+      "dev_rel_mse_act": 5.0775876111944935e-06,
+      "dev_output_snr_db": 52.943,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.1.linear_attn.in_proj_qkv",
+      "dev_rel_mse_nat": 5.654525952540631e-06,
+      "dev_rel_mse_act": 5.628061527303156e-06,
+      "dev_output_snr_db": 52.496,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.1.linear_attn.in_proj_z",
+      "dev_rel_mse_nat": 1.3826926802448218e-06,
+      "dev_rel_mse_act": 1.374807617882126e-06,
+      "dev_output_snr_db": 58.618,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.1.linear_attn.out_proj",
+      "dev_rel_mse_nat": 6.883832471410389e-06,
+      "dev_rel_mse_act": 6.7198178651003754e-06,
+      "dev_output_snr_db": 51.726,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.2.linear_attn.in_proj_qkv",
+      "dev_rel_mse_nat": 7.6201060410076e-06,
+      "dev_rel_mse_act": 7.594977553396057e-06,
+      "dev_output_snr_db": 51.195,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.2.linear_attn.in_proj_z",
+      "dev_rel_mse_nat": 1.5905950808037458e-06,
+      "dev_rel_mse_act": 1.5858402440293643e-06,
+      "dev_output_snr_db": 57.997,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.2.linear_attn.out_proj",
+      "dev_rel_mse_nat": 1.2642391686879017e-05,
+      "dev_rel_mse_act": 1.2390933164666585e-05,
+      "dev_output_snr_db": 49.069,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.3.self_attn.k_proj",
+      "dev_rel_mse_nat": 1.5726085402387675e-05,
+      "dev_rel_mse_act": 1.5649605444436267e-05,
+      "dev_output_snr_db": 48.055,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.3.self_attn.o_proj",
+      "dev_rel_mse_nat": 1.5933788037360584e-05,
+      "dev_rel_mse_act": 1.5646412516385606e-05,
+      "dev_output_snr_db": 48.056,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.3.self_attn.q_proj",
+      "dev_rel_mse_nat": 1.7253995924935282e-06,
+      "dev_rel_mse_act": 1.718771365365042e-06,
+      "dev_output_snr_db": 57.648,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.3.self_attn.v_proj",
+      "dev_rel_mse_nat": 2.3369488733002493e-05,
+      "dev_rel_mse_act": 2.3266053712524575e-05,
+      "dev_output_snr_db": 46.333,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.4.linear_attn.in_proj_qkv",
+      "dev_rel_mse_nat": 7.874880939371893e-06,
+      "dev_rel_mse_act": 7.850469935314464e-06,
+      "dev_output_snr_db": 51.051,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.4.linear_attn.in_proj_z",
+      "dev_rel_mse_nat": 1.7788861194612348e-06,
+      "dev_rel_mse_act": 1.7714755723215295e-06,
+      "dev_output_snr_db": 57.517,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.4.linear_attn.out_proj",
+      "dev_rel_mse_nat": 1.89111952965715e-05,
+      "dev_rel_mse_act": 1.862234282837327e-05,
+      "dev_output_snr_db": 47.3,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.5.linear_attn.in_proj_qkv",
+      "dev_rel_mse_nat": 7.3069842810008315e-06,
+      "dev_rel_mse_act": 7.277652084720161e-06,
+      "dev_output_snr_db": 51.38,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.5.linear_attn.in_proj_z",
+      "dev_rel_mse_nat": 1.5877244706701999e-06,
+      "dev_rel_mse_act": 1.579522401606982e-06,
+      "dev_output_snr_db": 58.015,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.5.linear_attn.out_proj",
+      "dev_rel_mse_nat": 1.870917162274783e-05,
+      "dev_rel_mse_act": 1.8410696738397515e-05,
+      "dev_output_snr_db": 47.349,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.6.linear_attn.in_proj_qkv",
+      "dev_rel_mse_nat": 9.728802650124402e-06,
+      "dev_rel_mse_act": 9.683509152809915e-06,
+      "dev_output_snr_db": 50.14,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.6.linear_attn.in_proj_z",
+      "dev_rel_mse_nat": 1.8668107111884867e-06,
+      "dev_rel_mse_act": 1.8571172150757712e-06,
+      "dev_output_snr_db": 57.312,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.6.linear_attn.out_proj",
+      "dev_rel_mse_nat": 9.18255078499629e-06,
+      "dev_rel_mse_act": 8.907234409776115e-06,
+      "dev_output_snr_db": 50.503,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.7.self_attn.k_proj",
+      "dev_rel_mse_nat": 2.3882308207872445e-05,
+      "dev_rel_mse_act": 2.3735828309936956e-05,
+      "dev_output_snr_db": 46.246,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.7.self_attn.o_proj",
+      "dev_rel_mse_nat": 1.644481149174491e-05,
+      "dev_rel_mse_act": 1.6174666690571125e-05,
+      "dev_output_snr_db": 47.912,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.7.self_attn.q_proj",
+      "dev_rel_mse_nat": 2.7199830416818e-06,
+      "dev_rel_mse_act": 2.7089047632397625e-06,
+      "dev_output_snr_db": 55.672,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.7.self_attn.v_proj",
+      "dev_rel_mse_nat": 1.393900230638614e-05,
+      "dev_rel_mse_act": 1.391409261221304e-05,
+      "dev_output_snr_db": 48.565,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.8.linear_attn.in_proj_qkv",
+      "dev_rel_mse_nat": 1.3429641824551673e-05,
+      "dev_rel_mse_act": 1.3382388746126613e-05,
+      "dev_output_snr_db": 48.735,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.8.linear_attn.in_proj_z",
+      "dev_rel_mse_nat": 1.7087285287273e-06,
+      "dev_rel_mse_act": 1.7017563605302797e-06,
+      "dev_output_snr_db": 57.691,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.8.linear_attn.out_proj",
+      "dev_rel_mse_nat": 1.4172758316246069e-05,
+      "dev_rel_mse_act": 1.3698179215968776e-05,
+      "dev_output_snr_db": 48.633,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.9.linear_attn.in_proj_qkv",
+      "dev_rel_mse_nat": 1.2882817556684245e-05,
+      "dev_rel_mse_act": 1.2858137574062032e-05,
+      "dev_output_snr_db": 48.908,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.9.linear_attn.in_proj_z",
+      "dev_rel_mse_nat": 2.229463049484246e-06,
+      "dev_rel_mse_act": 2.2235311715680585e-06,
+      "dev_output_snr_db": 56.53,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.9.linear_attn.out_proj",
+      "dev_rel_mse_nat": 2.2053227450545855e-05,
+      "dev_rel_mse_act": 2.177930896926673e-05,
+      "dev_output_snr_db": 46.62,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.10.linear_attn.in_proj_qkv",
+      "dev_rel_mse_nat": 1.0748793695595413e-05,
+      "dev_rel_mse_act": 1.0723259416819298e-05,
+      "dev_output_snr_db": 49.697,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.10.linear_attn.in_proj_z",
+      "dev_rel_mse_nat": 2.4329812880474467e-06,
+      "dev_rel_mse_act": 2.4252425734835764e-06,
+      "dev_output_snr_db": 56.152,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.10.linear_attn.out_proj",
+      "dev_rel_mse_nat": 2.010838076921505e-05,
+      "dev_rel_mse_act": 1.987449690995336e-05,
+      "dev_output_snr_db": 47.017,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.11.self_attn.k_proj",
+      "dev_rel_mse_nat": 1.636321385684668e-05,
+      "dev_rel_mse_act": 1.6317303783839406e-05,
+      "dev_output_snr_db": 47.874,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.11.self_attn.o_proj",
+      "dev_rel_mse_nat": 2.465028817358655e-05,
+      "dev_rel_mse_act": 2.4489445565261785e-05,
+      "dev_output_snr_db": 46.11,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.11.self_attn.q_proj",
+      "dev_rel_mse_nat": 3.565507674147271e-06,
+      "dev_rel_mse_act": 3.559197084908679e-06,
+      "dev_output_snr_db": 54.486,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.11.self_attn.v_proj",
+      "dev_rel_mse_nat": 1.5251122090085944e-05,
+      "dev_rel_mse_act": 1.524513019003053e-05,
+      "dev_output_snr_db": 48.169,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.12.linear_attn.in_proj_qkv",
+      "dev_rel_mse_nat": 1.0065917149104908e-05,
+      "dev_rel_mse_act": 1.0043908785443236e-05,
+      "dev_output_snr_db": 49.981,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.12.linear_attn.in_proj_z",
+      "dev_rel_mse_nat": 2.53199904316881e-06,
+      "dev_rel_mse_act": 2.5260156671535554e-06,
+      "dev_output_snr_db": 55.976,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.12.linear_attn.out_proj",
+      "dev_rel_mse_nat": 1.948646466319406e-05,
+      "dev_rel_mse_act": 1.9128356786041487e-05,
+      "dev_output_snr_db": 47.183,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.13.linear_attn.in_proj_qkv",
+      "dev_rel_mse_nat": 1.2955159209176926e-05,
+      "dev_rel_mse_act": 1.2920184103985763e-05,
+      "dev_output_snr_db": 48.887,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.13.linear_attn.in_proj_z",
+      "dev_rel_mse_nat": 2.390150810636337e-06,
+      "dev_rel_mse_act": 2.3831393312496127e-06,
+      "dev_output_snr_db": 56.229,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.13.linear_attn.out_proj",
+      "dev_rel_mse_nat": 2.2542524079563e-05,
+      "dev_rel_mse_act": 2.228847484270345e-05,
+      "dev_output_snr_db": 46.519,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.14.linear_attn.in_proj_qkv",
+      "dev_rel_mse_nat": 1.4710529804508092e-05,
+      "dev_rel_mse_act": 1.4679357378093566e-05,
+      "dev_output_snr_db": 48.333,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.14.linear_attn.in_proj_z",
+      "dev_rel_mse_nat": 2.8376194896027584e-06,
+      "dev_rel_mse_act": 2.833746304638898e-06,
+      "dev_output_snr_db": 55.476,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.14.linear_attn.out_proj",
+      "dev_rel_mse_nat": 2.3457443316856656e-05,
+      "dev_rel_mse_act": 2.318154768607504e-05,
+      "dev_output_snr_db": 46.349,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.15.self_attn.k_proj",
+      "dev_rel_mse_nat": 1.6272638777884333e-05,
+      "dev_rel_mse_act": 1.6228662726129753e-05,
+      "dev_output_snr_db": 47.897,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.15.self_attn.o_proj",
+      "dev_rel_mse_nat": 3.050019567717704e-05,
+      "dev_rel_mse_act": 3.0360291737785745e-05,
+      "dev_output_snr_db": 45.177,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.15.self_attn.q_proj",
+      "dev_rel_mse_nat": 3.7697723946734394e-06,
+      "dev_rel_mse_act": 3.763318263069365e-06,
+      "dev_output_snr_db": 54.244,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.15.self_attn.v_proj",
+      "dev_rel_mse_nat": 9.689103158907247e-06,
+      "dev_rel_mse_act": 9.676606695148838e-06,
+      "dev_output_snr_db": 50.143,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.16.linear_attn.in_proj_qkv",
+      "dev_rel_mse_nat": 1.0748527111272417e-05,
+      "dev_rel_mse_act": 1.0728972867746335e-05,
+      "dev_output_snr_db": 49.694,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.16.linear_attn.in_proj_z",
+      "dev_rel_mse_nat": 2.5507043583978157e-06,
+      "dev_rel_mse_act": 2.543540974557326e-06,
+      "dev_output_snr_db": 55.946,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.16.linear_attn.out_proj",
+      "dev_rel_mse_nat": 3.109279887916666e-05,
+      "dev_rel_mse_act": 3.0788601414884023e-05,
+      "dev_output_snr_db": 45.116,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.17.linear_attn.in_proj_qkv",
+      "dev_rel_mse_nat": 1.2346255877372066e-05,
+      "dev_rel_mse_act": 1.2325832117341728e-05,
+      "dev_output_snr_db": 49.092,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.17.linear_attn.in_proj_z",
+      "dev_rel_mse_nat": 3.0513350826054286e-06,
+      "dev_rel_mse_act": 3.0432423558234663e-06,
+      "dev_output_snr_db": 55.167,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.17.linear_attn.out_proj",
+      "dev_rel_mse_nat": 3.1951110348305444e-05,
+      "dev_rel_mse_act": 3.172352451319422e-05,
+      "dev_output_snr_db": 44.986,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.18.linear_attn.in_proj_qkv",
+      "dev_rel_mse_nat": 1.2059520348801046e-05,
+      "dev_rel_mse_act": 1.2027855016983049e-05,
+      "dev_output_snr_db": 49.198,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.18.linear_attn.in_proj_z",
+      "dev_rel_mse_nat": 3.2418080005799828e-06,
+      "dev_rel_mse_act": 3.2338964230788223e-06,
+      "dev_output_snr_db": 54.903,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.18.linear_attn.out_proj",
+      "dev_rel_mse_nat": 2.315677845074457e-05,
+      "dev_rel_mse_act": 2.2913455430907954e-05,
+      "dev_output_snr_db": 46.399,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.19.self_attn.k_proj",
+      "dev_rel_mse_nat": 1.4389616854958283e-05,
+      "dev_rel_mse_act": 1.431847630999217e-05,
+      "dev_output_snr_db": 48.441,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.19.self_attn.o_proj",
+      "dev_rel_mse_nat": 3.3066704383430664e-05,
+      "dev_rel_mse_act": 3.264909455358906e-05,
+      "dev_output_snr_db": 44.861,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.19.self_attn.q_proj",
+      "dev_rel_mse_nat": 3.3438403009419486e-06,
+      "dev_rel_mse_act": 3.3322369971993906e-06,
+      "dev_output_snr_db": 54.773,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.19.self_attn.v_proj",
+      "dev_rel_mse_nat": 1.5956028199179863e-05,
+      "dev_rel_mse_act": 1.5955865368369203e-05,
+      "dev_output_snr_db": 47.971,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.20.linear_attn.in_proj_qkv",
+      "dev_rel_mse_nat": 1.1960465764634808e-05,
+      "dev_rel_mse_act": 1.1936653310473752e-05,
+      "dev_output_snr_db": 49.231,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.20.linear_attn.in_proj_z",
+      "dev_rel_mse_nat": 3.336289638637188e-06,
+      "dev_rel_mse_act": 3.327859158664533e-06,
+      "dev_output_snr_db": 54.778,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.20.linear_attn.out_proj",
+      "dev_rel_mse_nat": 2.577560858198606e-05,
+      "dev_rel_mse_act": 2.5459479674506253e-05,
+      "dev_output_snr_db": 45.942,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.21.linear_attn.in_proj_qkv",
+      "dev_rel_mse_nat": 9.523669590661948e-06,
+      "dev_rel_mse_act": 9.495128027341817e-06,
+      "dev_output_snr_db": 50.225,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.21.linear_attn.in_proj_z",
+      "dev_rel_mse_nat": 2.260507339762059e-06,
+      "dev_rel_mse_act": 2.254155516678411e-06,
+      "dev_output_snr_db": 56.47,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.21.linear_attn.out_proj",
+      "dev_rel_mse_nat": 1.986282338047854e-05,
+      "dev_rel_mse_act": 1.9648125330085718e-05,
+      "dev_output_snr_db": 47.067,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.22.linear_attn.in_proj_qkv",
+      "dev_rel_mse_nat": 6.878486158067094e-06,
+      "dev_rel_mse_act": 6.848951768197819e-06,
+      "dev_output_snr_db": 51.644,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.22.linear_attn.in_proj_z",
+      "dev_rel_mse_nat": 2.286737492511499e-06,
+      "dev_rel_mse_act": 2.2775569822638004e-06,
+      "dev_output_snr_db": 56.425,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.22.linear_attn.out_proj",
+      "dev_rel_mse_nat": 5.390057828666273e-06,
+      "dev_rel_mse_act": 5.276559748882842e-06,
+      "dev_output_snr_db": 52.776,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.23.self_attn.k_proj",
+      "dev_rel_mse_nat": 1.6422602427626013e-05,
+      "dev_rel_mse_act": 1.63799564906707e-05,
+      "dev_output_snr_db": 47.857,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.23.self_attn.o_proj",
+      "dev_rel_mse_nat": 2.7703323647738244e-05,
+      "dev_rel_mse_act": 2.7343294952249618e-05,
+      "dev_output_snr_db": 45.631,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.23.self_attn.q_proj",
+      "dev_rel_mse_nat": 2.05368108255466e-06,
+      "dev_rel_mse_act": 2.046056043230347e-06,
+      "dev_output_snr_db": 56.891,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.23.self_attn.v_proj",
+      "dev_rel_mse_nat": 1.8868082319245868e-05,
+      "dev_rel_mse_act": 1.880205162834804e-05,
+      "dev_output_snr_db": 47.258,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.24.linear_attn.in_proj_qkv",
+      "dev_rel_mse_nat": 1.433607377779999e-05,
+      "dev_rel_mse_act": 1.429879643862292e-05,
+      "dev_output_snr_db": 48.447,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.24.linear_attn.in_proj_z",
+      "dev_rel_mse_nat": 2.1786702172096096e-06,
+      "dev_rel_mse_act": 2.172902056899545e-06,
+      "dev_output_snr_db": 56.63,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.24.linear_attn.out_proj",
+      "dev_rel_mse_nat": 1.549386963462826e-05,
+      "dev_rel_mse_act": 1.5227736767371174e-05,
+      "dev_output_snr_db": 48.174,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.25.linear_attn.in_proj_qkv",
+      "dev_rel_mse_nat": 1.272635922301148e-05,
+      "dev_rel_mse_act": 1.269416358728891e-05,
+      "dev_output_snr_db": 48.964,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.25.linear_attn.in_proj_z",
+      "dev_rel_mse_nat": 2.820427755632879e-06,
+      "dev_rel_mse_act": 2.8136492565820827e-06,
+      "dev_output_snr_db": 55.507,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.25.linear_attn.out_proj",
+      "dev_rel_mse_nat": 2.5203924552372513e-05,
+      "dev_rel_mse_act": 2.4975333316068123e-05,
+      "dev_output_snr_db": 46.025,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.26.linear_attn.in_proj_qkv",
+      "dev_rel_mse_nat": 1.1956348618250123e-05,
+      "dev_rel_mse_act": 1.1922145491426475e-05,
+      "dev_output_snr_db": 49.236,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.26.linear_attn.in_proj_z",
+      "dev_rel_mse_nat": 3.0921769829412526e-06,
+      "dev_rel_mse_act": 3.084878550891505e-06,
+      "dev_output_snr_db": 55.108,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.26.linear_attn.out_proj",
+      "dev_rel_mse_nat": 2.7787191030761847e-05,
+      "dev_rel_mse_act": 2.753200972578119e-05,
+      "dev_output_snr_db": 45.602,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.27.self_attn.k_proj",
+      "dev_rel_mse_nat": 1.6208720589249397e-05,
+      "dev_rel_mse_act": 1.6181075697586034e-05,
+      "dev_output_snr_db": 47.91,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.27.self_attn.o_proj",
+      "dev_rel_mse_nat": 3.7108313622787995e-05,
+      "dev_rel_mse_act": 3.688263185724549e-05,
+      "dev_output_snr_db": 44.332,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.27.self_attn.q_proj",
+      "dev_rel_mse_nat": 3.888031963151572e-06,
+      "dev_rel_mse_act": 3.880960631150367e-06,
+      "dev_output_snr_db": 54.111,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.27.self_attn.v_proj",
+      "dev_rel_mse_nat": 1.3077757410911374e-05,
+      "dev_rel_mse_act": 1.3016475665207105e-05,
+      "dev_output_snr_db": 48.855,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.28.linear_attn.in_proj_qkv",
+      "dev_rel_mse_nat": 1.1653858697944897e-05,
+      "dev_rel_mse_act": 1.1640073143834102e-05,
+      "dev_output_snr_db": 49.34,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.28.linear_attn.in_proj_z",
+      "dev_rel_mse_nat": 3.163475379769671e-06,
+      "dev_rel_mse_act": 3.157188189847467e-06,
+      "dev_output_snr_db": 55.007,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.28.linear_attn.out_proj",
+      "dev_rel_mse_nat": 2.8423889701760526e-05,
+      "dev_rel_mse_act": 2.7863474070546302e-05,
+      "dev_output_snr_db": 45.55,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.29.linear_attn.in_proj_qkv",
+      "dev_rel_mse_nat": 1.6100938133710223e-05,
+      "dev_rel_mse_act": 1.6072723788263053e-05,
+      "dev_output_snr_db": 47.939,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.29.linear_attn.in_proj_z",
+      "dev_rel_mse_nat": 2.8239498139111346e-06,
+      "dev_rel_mse_act": 2.818085201364788e-06,
+      "dev_output_snr_db": 55.5,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.29.linear_attn.out_proj",
+      "dev_rel_mse_nat": 3.120413661829895e-05,
+      "dev_rel_mse_act": 3.088796241618443e-05,
+      "dev_output_snr_db": 45.102,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.30.linear_attn.in_proj_qkv",
+      "dev_rel_mse_nat": 1.8139619345674898e-05,
+      "dev_rel_mse_act": 1.810958858789493e-05,
+      "dev_output_snr_db": 47.421,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.30.linear_attn.in_proj_z",
+      "dev_rel_mse_nat": 3.4780726863532377e-06,
+      "dev_rel_mse_act": 3.4736385848297813e-06,
+      "dev_output_snr_db": 54.592,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.30.linear_attn.out_proj",
+      "dev_rel_mse_nat": 3.1038220563681004e-05,
+      "dev_rel_mse_act": 3.07577468281995e-05,
+      "dev_output_snr_db": 45.12,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.31.self_attn.k_proj",
+      "dev_rel_mse_nat": 1.6312838235147264e-05,
+      "dev_rel_mse_act": 1.6244661382390033e-05,
+      "dev_output_snr_db": 47.893,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.31.self_attn.o_proj",
+      "dev_rel_mse_nat": 4.433416777249643e-05,
+      "dev_rel_mse_act": 4.415092788555947e-05,
+      "dev_output_snr_db": 43.551,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.31.self_attn.q_proj",
+      "dev_rel_mse_nat": 4.610360341171001e-06,
+      "dev_rel_mse_act": 4.597582929410047e-06,
+      "dev_output_snr_db": 53.375,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.31.self_attn.v_proj",
+      "dev_rel_mse_nat": 1.2644027111675436e-05,
+      "dev_rel_mse_act": 1.260912462244198e-05,
+      "dev_output_snr_db": 48.993,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.32.linear_attn.in_proj_qkv",
+      "dev_rel_mse_nat": 1.128685588136229e-05,
+      "dev_rel_mse_act": 1.1263932411195932e-05,
+      "dev_output_snr_db": 49.483,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.32.linear_attn.in_proj_z",
+      "dev_rel_mse_nat": 2.7636623271841235e-06,
+      "dev_rel_mse_act": 2.7564857150840284e-06,
+      "dev_output_snr_db": 55.596,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.32.linear_attn.out_proj",
+      "dev_rel_mse_nat": 3.667619309480693e-05,
+      "dev_rel_mse_act": 3.6146255427978325e-05,
+      "dev_output_snr_db": 44.419,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.33.linear_attn.in_proj_qkv",
+      "dev_rel_mse_nat": 1.2293452843819772e-05,
+      "dev_rel_mse_act": 1.2261351330395147e-05,
+      "dev_output_snr_db": 49.115,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.33.linear_attn.in_proj_z",
+      "dev_rel_mse_nat": 3.2539986625833322e-06,
+      "dev_rel_mse_act": 3.2485365331121787e-06,
+      "dev_output_snr_db": 54.883,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.33.linear_attn.out_proj",
+      "dev_rel_mse_nat": 3.366772119112525e-05,
+      "dev_rel_mse_act": 3.337563769509101e-05,
+      "dev_output_snr_db": 44.766,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.34.linear_attn.in_proj_qkv",
+      "dev_rel_mse_nat": 1.274745022021794e-05,
+      "dev_rel_mse_act": 1.2722759763804084e-05,
+      "dev_output_snr_db": 48.954,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.34.linear_attn.in_proj_z",
+      "dev_rel_mse_nat": 3.2380309972338318e-06,
+      "dev_rel_mse_act": 3.2280164750630976e-06,
+      "dev_output_snr_db": 54.911,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.34.linear_attn.out_proj",
+      "dev_rel_mse_nat": 2.5495061889568732e-05,
+      "dev_rel_mse_act": 2.5288855083241232e-05,
+      "dev_output_snr_db": 45.971,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.35.self_attn.k_proj",
+      "dev_rel_mse_nat": 1.7972942547169976e-05,
+      "dev_rel_mse_act": 1.788867144889167e-05,
+      "dev_output_snr_db": 47.474,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.35.self_attn.o_proj",
+      "dev_rel_mse_nat": 4.023129602699041e-05,
+      "dev_rel_mse_act": 3.978674151569674e-05,
+      "dev_output_snr_db": 44.003,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.35.self_attn.q_proj",
+      "dev_rel_mse_nat": 3.1439260439129272e-06,
+      "dev_rel_mse_act": 3.136829954319113e-06,
+      "dev_output_snr_db": 55.035,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.35.self_attn.v_proj",
+      "dev_rel_mse_nat": 2.4180046838155423e-05,
+      "dev_rel_mse_act": 2.4099167152165126e-05,
+      "dev_output_snr_db": 46.18,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.36.linear_attn.in_proj_qkv",
+      "dev_rel_mse_nat": 1.3885621358955005e-05,
+      "dev_rel_mse_act": 1.3854351350453394e-05,
+      "dev_output_snr_db": 48.584,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.36.linear_attn.in_proj_z",
+      "dev_rel_mse_nat": 4.2559351543325e-06,
+      "dev_rel_mse_act": 4.246136897227277e-06,
+      "dev_output_snr_db": 53.72,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.36.linear_attn.out_proj",
+      "dev_rel_mse_nat": 2.3805084759446813e-05,
+      "dev_rel_mse_act": 2.3434799416673788e-05,
+      "dev_output_snr_db": 46.301,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.37.linear_attn.in_proj_qkv",
+      "dev_rel_mse_nat": 7.844093116890136e-06,
+      "dev_rel_mse_act": 7.812676947751018e-06,
+      "dev_output_snr_db": 51.072,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.37.linear_attn.in_proj_z",
+      "dev_rel_mse_nat": 2.2803146132943486e-06,
+      "dev_rel_mse_act": 2.269382037404418e-06,
+      "dev_output_snr_db": 56.441,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.37.linear_attn.out_proj",
+      "dev_rel_mse_nat": 2.0101849789858435e-05,
+      "dev_rel_mse_act": 1.9929190593736775e-05,
+      "dev_output_snr_db": 47.005,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.38.linear_attn.in_proj_qkv",
+      "dev_rel_mse_nat": 6.641927570778096e-06,
+      "dev_rel_mse_act": 6.614273636406065e-06,
+      "dev_output_snr_db": 51.795,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.38.linear_attn.in_proj_z",
+      "dev_rel_mse_nat": 2.3848168656048625e-06,
+      "dev_rel_mse_act": 2.3730028569717456e-06,
+      "dev_output_snr_db": 56.247,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.38.linear_attn.out_proj",
+      "dev_rel_mse_nat": 1.1663797138467578e-05,
+      "dev_rel_mse_act": 1.1481472978441785e-05,
+      "dev_output_snr_db": 49.4,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.39.self_attn.k_proj",
+      "dev_rel_mse_nat": 1.7933894597792108e-05,
+      "dev_rel_mse_act": 1.784035645901696e-05,
+      "dev_output_snr_db": 47.486,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.39.self_attn.o_proj",
+      "dev_rel_mse_nat": 2.4536909594370958e-05,
+      "dev_rel_mse_act": 2.413328901087982e-05,
+      "dev_output_snr_db": 46.174,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.39.self_attn.q_proj",
+      "dev_rel_mse_nat": 3.4894676725622616e-06,
+      "dev_rel_mse_act": 3.4774116299654593e-06,
+      "dev_output_snr_db": 54.587,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.39.self_attn.v_proj",
+      "dev_rel_mse_nat": 4.252268204572719e-05,
+      "dev_rel_mse_act": 4.23111553358309e-05,
+      "dev_output_snr_db": 43.735,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.40.linear_attn.in_proj_qkv",
+      "dev_rel_mse_nat": 8.110254000643076e-06,
+      "dev_rel_mse_act": 8.085589861252485e-06,
+      "dev_output_snr_db": 50.923,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.40.linear_attn.in_proj_z",
+      "dev_rel_mse_nat": 2.449586348809298e-06,
+      "dev_rel_mse_act": 2.4439345994827176e-06,
+      "dev_output_snr_db": 56.119,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.40.linear_attn.out_proj",
+      "dev_rel_mse_nat": 2.0518729428240962e-05,
+      "dev_rel_mse_act": 2.008468562034243e-05,
+      "dev_output_snr_db": 46.971,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.41.linear_attn.in_proj_qkv",
+      "dev_rel_mse_nat": 7.007820652037117e-06,
+      "dev_rel_mse_act": 6.986101171787246e-06,
+      "dev_output_snr_db": 51.558,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.41.linear_attn.in_proj_z",
+      "dev_rel_mse_nat": 2.136625940240781e-06,
+      "dev_rel_mse_act": 2.13038620670445e-06,
+      "dev_output_snr_db": 56.715,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.41.linear_attn.out_proj",
+      "dev_rel_mse_nat": 2.249749930232175e-05,
+      "dev_rel_mse_act": 2.2131703923769194e-05,
+      "dev_output_snr_db": 46.55,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.42.linear_attn.in_proj_qkv",
+      "dev_rel_mse_nat": 8.114409916858989e-06,
+      "dev_rel_mse_act": 8.095668324010824e-06,
+      "dev_output_snr_db": 50.917,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.42.linear_attn.in_proj_z",
+      "dev_rel_mse_nat": 2.593505606634403e-06,
+      "dev_rel_mse_act": 2.5855987107637777e-06,
+      "dev_output_snr_db": 55.874,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.42.linear_attn.out_proj",
+      "dev_rel_mse_nat": 2.4722868054056846e-05,
+      "dev_rel_mse_act": 2.4019994449891552e-05,
+      "dev_output_snr_db": 46.194,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.43.self_attn.k_proj",
+      "dev_rel_mse_nat": 2.1244086826864565e-05,
+      "dev_rel_mse_act": 2.1176624676503303e-05,
+      "dev_output_snr_db": 46.741,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.43.self_attn.o_proj",
+      "dev_rel_mse_nat": 1.6908756811020416e-05,
+      "dev_rel_mse_act": 1.6928877492592895e-05,
+      "dev_output_snr_db": 47.719,
+      "picked_within_group_act_order": false
+    },
+    {
+      "prefix": "model.language_model.layers.43.self_attn.q_proj",
+      "dev_rel_mse_nat": 7.377894168703065e-06,
+      "dev_rel_mse_act": 7.355240870221059e-06,
+      "dev_output_snr_db": 51.334,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.43.self_attn.v_proj",
+      "dev_rel_mse_nat": 2.3821037269127476e-05,
+      "dev_rel_mse_act": 2.3783672932910833e-05,
+      "dev_output_snr_db": 46.237,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.44.linear_attn.in_proj_qkv",
+      "dev_rel_mse_nat": 6.6655546257143e-06,
+      "dev_rel_mse_act": 6.643171261701481e-06,
+      "dev_output_snr_db": 51.776,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.44.linear_attn.in_proj_z",
+      "dev_rel_mse_nat": 4.8966521395801305e-06,
+      "dev_rel_mse_act": 4.879657705024075e-06,
+      "dev_output_snr_db": 53.116,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.44.linear_attn.out_proj",
+      "dev_rel_mse_nat": 1.6389367192433972e-05,
+      "dev_rel_mse_act": 1.6235779607257138e-05,
+      "dev_output_snr_db": 47.895,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.45.linear_attn.in_proj_qkv",
+      "dev_rel_mse_nat": 5.507000052890007e-06,
+      "dev_rel_mse_act": 5.488677010726388e-06,
+      "dev_output_snr_db": 52.605,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.45.linear_attn.in_proj_z",
+      "dev_rel_mse_nat": 3.0806141835307514e-06,
+      "dev_rel_mse_act": 3.070977280861107e-06,
+      "dev_output_snr_db": 55.127,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.45.linear_attn.out_proj",
+      "dev_rel_mse_nat": 1.2376526864217696e-05,
+      "dev_rel_mse_act": 1.2111387701789101e-05,
+      "dev_output_snr_db": 49.168,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.46.linear_attn.out_proj",
+      "dev_rel_mse_nat": 1.783677765481082e-05,
+      "dev_rel_mse_act": 1.7616866430675062e-05,
+      "dev_output_snr_db": 47.541,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.46.linear_attn.in_proj_qkv",
+      "dev_rel_mse_nat": 5.528382265577615e-06,
+      "dev_rel_mse_act": 5.509431992842048e-06,
+      "dev_output_snr_db": 52.589,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.46.linear_attn.in_proj_z",
+      "dev_rel_mse_nat": 4.208792408484905e-06,
+      "dev_rel_mse_act": 4.193767856581218e-06,
+      "dev_output_snr_db": 53.774,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.47.self_attn.k_proj",
+      "dev_rel_mse_nat": 5.575963422202754e-05,
+      "dev_rel_mse_act": 5.5598324265871734e-05,
+      "dev_output_snr_db": 42.549,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.47.self_attn.o_proj",
+      "dev_rel_mse_nat": 1.0354724327554439e-05,
+      "dev_rel_mse_act": 1.0264056392322895e-05,
+      "dev_output_snr_db": 49.887,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.47.self_attn.q_proj",
+      "dev_rel_mse_nat": 3.3375073037796554e-06,
+      "dev_rel_mse_act": 3.333287402237362e-06,
+      "dev_output_snr_db": 54.771,
+      "picked_within_group_act_order": true
+    },
+    {
+      "prefix": "model.language_model.layers.47.self_attn.v_proj",
+      "dev_rel_mse_nat": 2.8626825796319662e-05,
+      "dev_rel_mse_act": 2.862308613007394e-05,
+      "dev_output_snr_db": 45.433,
+      "picked_within_group_act_order": true
+    }
+  ]
+}

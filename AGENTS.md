@@ -14,3 +14,4 @@
 - 本仓准备随开源模型卡公开：禁止提交本机个人用户名、私有机器路径、权重分片（`*.safetensors`、`*.pt`）或任何令牌；发布脚本只从环境变量 `HF_TOKEN` / `MODELSCOPE_API_TOKEN` 读取凭据。
 - 实机服务门禁与全量评测禁止针对正在承载外部任务的服务端口直接压测；评测与 `570K` 逐出测试须在独占评测实例上运行。
 - 修改 `src/qwen38_quant/inc_config.py` 时，必须同步验证 `vLLM v0.35.0` 的 `MergedColumnParallelLinear` 融合键名（`in_proj_qkvz`、`qkv_proj`）与 `Qwen4ExpMTP` 草稿头注意力别名，原因见 `docs/quantization_rationale_and_pitfalls.md`。
+- 脱敏后的阶段量化、门禁与配对统计 JSON 汇总随仓保存在 `results/`；体积较大的评测原始回答、判分明细、外审原文、冻结测试集、公开校准样本与 `1Hz` / `5s` 硬件遥测用 `scripts/sync_campaign_records.sh` 只读同步到 `records/<批次>/`（不进版本库，随工作区自动备份保存）。
