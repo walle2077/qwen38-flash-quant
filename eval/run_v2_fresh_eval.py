@@ -77,6 +77,8 @@ def run_evalscope_stage(
     snapshot_yaml = work_dir / "configs" / "task_config.yaml"
     resume_cache = str(work_dir) if snapshot_yaml.is_file() else None
 
+    if snap0.exists() and not (work_dir / "telemetry_t0_initial.json").exists():
+        (work_dir / "telemetry_t0_initial.json").write_bytes(snap0.read_bytes())
     remote_g001_snapshot(snap0)
     t0 = time.time()
     m_before = fetch_vllm_metrics(base_url)
@@ -208,17 +210,17 @@ def main() -> None:
     vid_manifest = json.loads(
         (args.root_dir / "data" / "frozen_videos" / "video_manifest.json").read_text()
     )
-    t_v0 = time.time()
-    vid_res = run_video_probe(
-        args.base_url, vid_manifest, med_dir / "video_temporal_xhigh.jsonl"
-    )
-    stages.append(
-        {
-            "group": "video_mp4_xhigh",
-            "elapsed_s": round(time.time() - t_v0, 2),
-            "video_summary": vid_res,
-        }
-    )
+    vid_out = med_dir / "video_temporal_xhigh.jsonl"
+    if not vid_out.is_file():
+        t_v0 = time.time()
+        vid_res = run_video_probe(args.base_url, vid_manifest, vid_out)
+        stages.append(
+            {
+                "group": "video_mp4_xhigh",
+                "elapsed_s": round(time.time() - t_v0, 2),
+                "video_summary": vid_res,
+            }
+        )
 
     stages.append(
         run_evalscope_stage(
