@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.safetensors
+*.pt
+*.gguf
+*.bin
+records/

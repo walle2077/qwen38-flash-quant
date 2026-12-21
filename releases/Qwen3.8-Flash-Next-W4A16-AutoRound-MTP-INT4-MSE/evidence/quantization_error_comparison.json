@@ -1,0 +1,44 @@
+{
+  "description": "Weight-space dequantization error comparison across the 512 MTP routed experts (1,536 linear projection tensors; 2,516,582,400 total parameters) of Intel/Qwen3.8-Flash-Next-W4A16-AutoRound.",
+  "source_sidecar_sha256": "e9e4786a8ef584c9cb112b0a2ce7063cb72db8e002694888d2a36d440edad83d",
+  "derived_sidecar_sha256": "6b184cb3ae569fe1a4fac91e3cc7f19ea87c125e26724e92674f3c822e933f96",
+  "methods": {
+    "rtn_absmax_div7": "Per-group symmetric INT4 (g=128), scale = amax(|w|) / 7.0, clamp(-8, 7), qzeros = 0x77777777",
+    "mse_25pt_full_range": "Per-group symmetric INT4 (g=128), 25-point alpha grid (0.64 + 0.015*i, i=0..24) over full 16-level signed range [-8, +7] with base scale s0 = amax(|w|) / 7.5, minimizing per-group L2 reconstruction error with FP16-quantized scales, qzeros = 0x77777777"
+  },
+  "sampled_15_experts_45_tensors": {
+    "experts": [0, 1, 2, 3, 15, 31, 63, 95, 127, 191, 255, 319, 383, 447, 511],
+    "values": 73728000,
+    "rtn_absmax_div7": {
+      "nrmse": 0.126146,
+      "snr_db": 17.983,
+      "cosine_similarity": 0.992141,
+      "rel_mae": 0.134028,
+      "max_abs_error": 0.069336
+    },
+    "mse_25pt_full_range": {
+      "nrmse": 0.108306,
+      "snr_db": 19.307,
+      "cosine_similarity": 0.994118,
+      "rel_mae": 0.110805,
+      "max_abs_error": 0.086731
+    }
+  },
+  "all_512_experts_1536_tensors": {
+    "values": 2516582400,
+    "rtn_absmax_div7": {
+      "nrmse": 0.127314,
+      "snr_db": 17.902,
+      "cosine_similarity": 0.991997,
+      "rel_mae": 0.135003,
+      "max_abs_error": 0.071777
+    },
+    "mse_25pt_full_range": {
+      "nrmse": 0.109306,
+      "snr_db": 19.227,
+      "cosine_similarity": 0.994008,
+      "rel_mae": 0.111579,
+      "max_abs_error": 0.137024
+    }
+  }
+}
