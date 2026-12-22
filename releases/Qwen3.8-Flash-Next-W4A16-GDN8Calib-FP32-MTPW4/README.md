@@ -25,7 +25,7 @@ tags:
 
 # Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4
 
-**English** | [简体中文](README_zh.md)
+**English** | [简体中文](README_zh.md) · **Code & Benchmarks**: [GitHub (`walle2077/qwen38-flash-quant`)](https://github.com/walle2077/qwen38-flash-quant) · **Mirrors**: [HuggingFace](https://huggingface.co/nh567/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4) · [ModelScope](https://modelscope.cn/models/QoHpKY/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4)
 
 > **Delta overlay for single-80GB-GPU `128K` multimodal serving**: Requires [`Intel/Qwen3.8-Flash-Next-W4A16-AutoRound`](https://huggingface.co/Intel/Qwen3.8-Flash-Next-W4A16-AutoRound) (`revision 4c67bf686b7f7fd386bae6b07ab59e8ff1d5b897`), reusing unchanged upstream shards `00016` (N-gram embedding table) and `00017` (`embed_tokens`, `lm_head`, `visual.*`) plus tokenizer files (`00002` is absent upstream).
 > - **VRAM**: `67.80 GiB` loaded (`7.10 GiB` = `135,971` GPU KV tokens, `0 GiB` PCIe expert offload).

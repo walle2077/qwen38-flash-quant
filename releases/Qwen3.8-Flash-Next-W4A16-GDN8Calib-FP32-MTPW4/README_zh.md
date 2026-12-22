@@ -1,6 +1,6 @@
 # Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4
 
-[English](README.md) | **简体中文**
+[English](README.md) | **简体中文** · **代码与评测**：[GitHub（`walle2077/qwen38-flash-quant`）](https://github.com/walle2077/qwen38-flash-quant) · **权重仓库**：[HuggingFace](https://huggingface.co/nh567/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4) · [魔搭 ModelScope](https://modelscope.cn/models/QoHpKY/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4)
 
 > **面向单张 80 GB 显卡 `128K` 多模态部署的增量权重**：需叠加于 [`Intel/Qwen3.8-Flash-Next-W4A16-AutoRound`](https://huggingface.co/Intel/Qwen3.8-Flash-Next-W4A16-AutoRound)（提交 `4c67bf686b7f7fd386bae6b07ab59e8ff1d5b897`）之上使用，运行期复用上游未改动的 `00016`（N-gram 嵌入表）与 `00017`（词嵌入、输出头与视觉编码器）分片及分词器文件（上游无 `00002` 号分片）。
 > - **显存占用**：加载权重后占 `67.80 GiB`（留出 `7.10 GiB` 即 `135,971` 个 GPU 键值词元，`0 GiB` 专家卸载）。

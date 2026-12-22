@@ -1,6 +1,6 @@
 # Qwen3.8-Flash-Next-W4A16-AutoRound-MTP-INT4-MSE（`1.39 GiB` 增量权重）
 
-[English](README.md) | **简体中文**
+[English](README.md) | **简体中文** · **代码与脚本**：[GitHub（`walle2077/qwen38-flash-quant`）](https://github.com/walle2077/qwen38-flash-quant) · **权重仓库**：[HuggingFace](https://huggingface.co/nh567/Qwen3.8-Flash-Next-W4A16-AutoRound-MTP-INT4-MSE) · [魔搭 ModelScope](https://modelscope.cn/models/QoHpKY/Qwen3.8-Flash-Next-W4A16-AutoRound-MTP-INT4-MSE)
 
 > **增量权重说明**：需叠加于 [`Intel/Qwen3.8-Flash-Next-W4A16-AutoRound`](https://huggingface.co/Intel/Qwen3.8-Flash-Next-W4A16-AutoRound)（提交 `4c67bf686b7f7fd386bae6b07ab59e8ff1d5b897`）之上使用。本包替换 `model_extra_tensors.safetensors`（从 `4.86` 降至 `1.39 GiB`，**缩减 `3.47 GiB` 显存**）与 3 个 JSON 元数据文件，主干 48 层权重保持不变。将 `95.37 GiB` 的 N-gram 嵌入表卸载至处理器内存并在处理器内存中分配 `128 GiB` 键值缓存时，活跃物理内存需 `>= 262 GiB`（建议配备 `320–384 GiB`，物理内存较小者请按比例调低 `--kv-offloading-size`）。
 
@@ -64,4 +64,4 @@ vllm serve "$MODEL" \
 ## 复现与许可
 
 - 从基础权重重新导出（单张 GPU 约 15 秒）：`python3 tools/quantize_mtp_mse_w4a16.py --source-dir "$BASE" --delta-dir "$DELTA" --overlay-dir "$MODEL"`。校验清单见 [`SHA256SUMS`](SHA256SUMS)，派生记录见 [`DERIVATION.txt`](DERIVATION.txt)，分项基准记录见 [`evidence/`](evidence/)。
-- **许可协议**：权重与配置文件继承上游 **[Qwen Community License 1.0](LICENSE)**；`tools/quantize_mtp_mse_w4a16.py` 采用 **[Apache-2.0](tools/LICENSE-Apache-2.0)** 许可。
+- **许可协议**：权重与配置文件继承上游 **[Qwen Community License 1.0](LICENSE)**；`tools/quantize_mtp_mse_w4a16.py` 及配套代码仓库 [`walle2077/qwen38-flash-quant`](https://github.com/walle2077/qwen38-flash-quant) 采用 **[Apache-2.0](tools/LICENSE-Apache-2.0)** 许可。

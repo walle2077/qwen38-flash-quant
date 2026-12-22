@@ -24,7 +24,7 @@ tags:
 
 # Qwen3.8-Flash-Next-W4A16-AutoRound-MTP-INT4-MSE (`1.39 GiB` Delta)
 
-**English** | [简体中文](README_zh.md)
+**English** | [简体中文](README_zh.md) · **Code & Scripts**: [GitHub (`walle2077/qwen38-flash-quant`)](https://github.com/walle2077/qwen38-flash-quant) · **Mirrors**: [HuggingFace](https://huggingface.co/nh567/Qwen3.8-Flash-Next-W4A16-AutoRound-MTP-INT4-MSE) · [ModelScope](https://modelscope.cn/models/QoHpKY/Qwen3.8-Flash-Next-W4A16-AutoRound-MTP-INT4-MSE)
 
 > **Delta overlay**: Requires [`Intel/Qwen3.8-Flash-Next-W4A16-AutoRound`](https://huggingface.co/Intel/Qwen3.8-Flash-Next-W4A16-AutoRound) (`revision 4c67bf686b7f7fd386bae6b07ab59e8ff1d5b897`). Replaces `model_extra_tensors.safetensors` (`4.86 → 1.39 GiB`, **`-3.47 GiB` VRAM**) plus 3 JSON metadata files while keeping all 48 target model layers (`16` numbered upstream shards) unchanged. With CPU N-gram embedding offload (`95.37 GiB`) + `128 GiB` host CPU KV cache offload, provision `>= 262 GiB` active host RAM (`320–384 GiB` recommended, or reduce `--kv-offloading-size` proportionally).
 
@@ -88,4 +88,4 @@ vllm serve "$MODEL" \
 ## Reproducibility & License
 
 - Regenerate from base (~15 s on 1 GPU): `python3 tools/quantize_mtp_mse_w4a16.py --source-dir "$BASE" --delta-dir "$DELTA" --overlay-dir "$MODEL"`. Checksums: [`SHA256SUMS`](SHA256SUMS) · Provenance: [`DERIVATION.txt`](DERIVATION.txt) · Benchmark details: [`evidence/`](evidence/).
-- **License**: Weights and configuration derivatives inherit **[Qwen Community License 1.0](LICENSE)** from [`Qwen/Qwen3.8-Flash-Next`](https://huggingface.co/Qwen/Qwen3.8-Flash-Next) and [`Intel/Qwen3.8-Flash-Next-W4A16-AutoRound`](https://huggingface.co/Intel/Qwen3.8-Flash-Next-W4A16-AutoRound). `tools/quantize_mtp_mse_w4a16.py` is licensed under **[Apache-2.0](tools/LICENSE-Apache-2.0)**.
+- **License**: Weights and configuration derivatives inherit **[Qwen Community License 1.0](LICENSE)** from [`Qwen/Qwen3.8-Flash-Next`](https://huggingface.co/Qwen/Qwen3.8-Flash-Next) and [`Intel/Qwen3.8-Flash-Next-W4A16-AutoRound`](https://huggingface.co/Intel/Qwen3.8-Flash-Next-W4A16-AutoRound). `tools/quantize_mtp_mse_w4a16.py` and companion tooling at [`walle2077/qwen38-flash-quant`](https://github.com/walle2077/qwen38-flash-quant) are licensed under **[Apache-2.0](tools/LICENSE-Apache-2.0)**.
