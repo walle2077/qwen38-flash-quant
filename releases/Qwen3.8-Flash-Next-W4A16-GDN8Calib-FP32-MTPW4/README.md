@@ -45,7 +45,7 @@ Measured under identical serving conditions (`1 × NVIDIA A100 80GB PCIe`, stock
 | **128 GiB** (no fast NVMe) | Local `NVFP4` (`tools/quantize_ngram_ple.py`) | `26.8 + 32 GiB` | **`93.5 GiB`** | `140,871` | `145.1` | `365.8` | `3.5262` (`+0.46%`) | `83.66%` | `0.8450` |
 | **64–96 GiB** + NVMe | BF16 on SSD (`disk_offload` + `lazy`) | `95.4 SSD + 32 GiB` | **`40.9 GiB`** | **`143,321`** | `131.7`¶ | `340.1`¶ | `3.5101` (`0.00%`) | `84.31%` | identical |
 
-*§Throughput columns measure `768`-token `xhigh` generation on the custom 16-prompt bench (`eval/run_ple_and_runtime_matrix.py`; ¶SSD `disk_offload` measured after `POSIX_FADV_DONTNEED` cache eviction). `80K` PPL covers `191,902` tokens (`96.18%` / `95.31%` top-1 agreement for `FP8` / `NVFP4`). `306`-item paired `pass@1` covers `BFCL v4 Live` (`76`), `IFBench` (`50`), `GPQA Diamond` (`40`), `LiveCodeBench v6` (`40`), and `AIME 2026` (`30`) at `medium`, plus `RULER 32K/64K/112K` (`36`), `LongBench-v2 short` (`30`), and `Video MP4 Temporal` (`4`) at `xhigh` (`258`, `251`, and `256` correct out of `306` for BF16, `FP8`, and `NVFP4`).*
+*§Throughput columns measure `Synthetic Decode (768 tok)` at `xhigh` (16 preset technical prompts in `eval/run_ple_and_runtime_matrix.py`; ¶SSD `disk_offload` measured after `POSIX_FADV_DONTNEED` cache eviction). `80K` PPL covers `191,902` tokens (`96.18%` / `95.31%` top-1 agreement for `FP8` / `NVFP4`). `306`-item paired `pass@1` covers `BFCL v4 Live` (`76`), `IFBench` (`50`), `GPQA Diamond` (`40`), `LiveCodeBench v6` (`40`), and `AIME 2026` (`30`) at `medium`, plus `RULER 32K/64K/112K` (`36`), `LongBench-v2 short` (`30`), and `Video MP4 Temporal` (`4`) at `xhigh` (`258`, `251`, and `256` correct out of `306` for BF16, `FP8`, and `NVFP4`).*
 
 ## Paired Accuracy Evaluation (`128K` Context Window, `0` Truncations)
 
@@ -92,15 +92,15 @@ All accuracy columns below are reported on a uniform **0–100% scale** (`pass@1
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | `RULER` (`32K–112K`, `N=36`)¶ | `1` | `71.7` | **`140.2`** | **`+95.5%`** | — | — | — | **`2.03`** | — |
 | `IFBench` real prompts | `1` | `78.7` | **`138.7`** | **`+76.2%`** | `12.55` | **`7.07`** | `3.32` | **`2.06`** | **`-38.0%`** |
-| Custom 16-prompt bench (`768`-tok cap) | `1` | `78.3` | **`124.5`** | **`+59.1%`** | `12.54` | **`7.99`** | `2.93` | **`1.91`** | **`-34.7%`** |
-| Custom 16-prompt bench (`768`-tok cap) | `4` | `233.8` | **`333.4`** | **`+42.6%`** | `15.90` | **`11.36`** | `1.14` | **`0.88`** | **`-22.9%`** |
+| Synthetic Decode (`768 tok`) | `1` | `78.3` | **`124.5`** | **`+59.1%`** | `12.54` | **`7.99`** | `2.93` | **`1.91`** | **`-34.7%`** |
+| Synthetic Decode (`768 tok`) | `4` | `233.8` | **`333.4`** | **`+42.6%`** | `15.90` | **`11.36`** | `1.14` | **`0.88`** | **`-22.9%`** |
 | `IFBench` real prompts | `4` | `247.1` | **`335.8`** | **`+35.9%`** | `15.89` | **`10.55`** | `1.16` | **`0.88`** | **`-24.1%`** |
-| Custom 16-prompt bench (`768`-tok cap) | `6` | `332.1` | **`423.1`** | **`+27.4%`** | `17.65` | **`13.32`** | `0.89` | **`0.69`** | **`-22.8%`** |
+| Synthetic Decode (`768 tok`) | `6` | `332.1` | **`423.1`** | **`+27.4%`** | `17.65` | **`13.32`** | `0.89` | **`0.69`** | **`-22.8%`** |
 | `IFBench` real prompts | `8` | `372.4` | **`404.0`** | **`+8.5%`** | `19.67` | **`12.48`** | `0.77` | **`0.73`** | **`-5.3%`** |
 | `RealWorldQA` (`N=765`) | `8` | `380.1` | `373.3` | `-1.8%` | `17.50` | **`10.70`** | `0.78` | `0.80` | `+2.2%` |
-| Custom 16-prompt bench (`768`-tok cap) | `8` | `410.2` | `394.7` | `-3.8%` | `19.08` | **`13.66`** | `0.73` | `0.74` | `+1.4%` |
+| Synthetic Decode (`768 tok`) | `8` | `410.2` | `394.7` | `-3.8%` | `19.08` | **`13.66`** | `0.73` | `0.74` | `+1.4%` |
 | `IFBench` real prompts‖ | `10` | `444.1` | `424.5` | `-4.4%` | `20.25` | **`12.48`** | `0.67` | `0.70` | `+3.8%` |
-| Custom 16-prompt bench (`768`-tok cap)‖ | `10` | `481.5` | `384.0` | `-20.2%` | `20.34` | **`12.90`** | `0.62` | `0.77` | `+23.8%` |
+| Synthetic Decode (`768 tok`)‖ | `10` | `481.5` | `384.0` | `-20.2%` | `20.34` | **`12.90`** | `0.62` | `0.77` | `+23.8%` |
 
 ## Quick Start
 
@@ -122,4 +122,4 @@ docker compose -f "$DELTA/deploy/compose.a100_80gb_128k_mm_gdn8calib_mtpw4.yaml"
 docker update --cpuset-mems "$QWEN38_NUMA_MEM_NODE" qwen38-vllm && docker start qwen38-vllm
 ```
 
-- **Notes & License**: Custom 16-prompt bench uses 16 hand-written fixed-length math/algorithm prompts (`BENCH_PROMPTS_16` in `eval/run_ple_and_runtime_matrix.py`, `max_tokens=768`, `xhigh`); `RULER`, `IFBench`, and `RealWorldQA` use public benchmark prompts. ¶`RULER` baseline ran before 1 Hz NVML attach (`73.8 → 33.5 min`). ‖At `bs=10`, no-MTP `Intel` runs `--max-num-seqs 16` vs `--max-num-seqs 8` for `MTP-3`. `FP8` N-gram table and NUMA-local CPU KV offloading follow `Qwen/Qwen3.8-Flash-Next-FP8`, `llm-compressor#3469`, and `vLLM` docs. Keep static `MTP-3` for `1–8` streams (dynamic `num_speculative_tokens_per_batch_size` regressed throughput `45.9%–56.1%` on 80 GB VRAM); omit `tools` or pass `tool_choice="none"` on doc-only turns (`vLLM` [#57541](https://github.com/vllm-project/vllm/issues/57541)). Checksums: [`SHA256SUMS`](SHA256SUMS) · Lineage: [`DERIVATION.txt`](DERIVATION.txt). Weights: **[Qwen Community License 1.0](LICENSE)** · Tooling (`tools/`, [`walle2077/qwen38-flash-quant`](https://github.com/walle2077/qwen38-flash-quant)): **[Apache-2.0](tools/LICENSE-Apache-2.0)** · Contact: [hel978961@gmail.com](mailto:hel978961@gmail.com).
+- **Notes & License**: `Synthetic Decode (768 tok)` uses 16 preset technical/math prompts (`BENCH_PROMPTS_16` in `eval/run_ple_and_runtime_matrix.py`, `max_tokens=768`, `xhigh`); `RULER`, `IFBench`, and `RealWorldQA` use public benchmark prompts. ¶`RULER` baseline ran before 1 Hz NVML attach (`73.8 → 33.5 min`). ‖At `bs=10`, no-MTP `Intel` runs `--max-num-seqs 16` vs `--max-num-seqs 8` for `MTP-3`. `FP8` N-gram table and NUMA-local CPU KV offloading follow `Qwen/Qwen3.8-Flash-Next-FP8`, `llm-compressor#3469`, and `vLLM` docs. Keep static `MTP-3` for `1–8` streams (dynamic `num_speculative_tokens_per_batch_size` regressed throughput `45.9%–56.1%` on 80 GB VRAM); omit `tools` or pass `tool_choice="none"` on doc-only turns (`vLLM` [#57541](https://github.com/vllm-project/vllm/issues/57541)). Checksums: [`SHA256SUMS`](SHA256SUMS) · Lineage: [`DERIVATION.txt`](DERIVATION.txt). Weights: **[Qwen Community License 1.0](LICENSE)** · Tooling (`tools/`, [`walle2077/qwen38-flash-quant`](https://github.com/walle2077/qwen38-flash-quant)): **[Apache-2.0](tools/LICENSE-Apache-2.0)** · Contact: [hel978961@gmail.com](mailto:hel978961@gmail.com).

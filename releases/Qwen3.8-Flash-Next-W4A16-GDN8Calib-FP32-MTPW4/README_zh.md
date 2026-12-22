@@ -20,7 +20,7 @@
 | **128 GiB**（无高速 NVMe） | 本地转 `NVFP4`（`tools/quantize_ngram_ple.py`） | `26.8 + 32 GiB` | **`93.5 GiB`** | `140,871` | `145.1` | `365.8` | `3.5262`（`+0.46%`） | `83.66%` | `0.8450` |
 | **64–96 GiB** + NVMe | 16 位留存固态盘（`disk_offload` + `lazy`） | `95.4 SSD + 32 GiB` | **`40.9 GiB`** | **`143,321`** | `131.7`¶ | `340.1`¶ | `3.5101`（`0.00%`） | `84.31%` | 权重未改 |
 
-*§吞吐列采用自拟 16 题固定长度测速（`max_tokens=768`，`xhigh` 档，见代码仓库 `eval/run_ple_and_runtime_matrix.py`；¶固态盘按需读取在调用 `POSIX_FADV_DONTNEED` 清空页缓存后测得）。`80K` 困惑度覆盖 `191,902` 个词元（`FP8` / `NVFP4` 的 top-1 一致率为 `96.18%` / `95.31%`）。`306` 题单遍 `pass@1` 逐题配对含 `medium` 档 `BFCL v4 Live`（`76`）、`IFBench`（`50`）、`GPQA Diamond`（`40`）、`LiveCodeBench v6`（`40`）、`AIME 2026`（`30`）与 `xhigh` 档 `RULER 32K/64K/112K`（`36`）、`LongBench-v2 short`（`30`）、`Video MP4 Temporal`（`4`），三组答对题数分别为 `258`、`251` 与 `256` 题。`FP8` 嵌入表与本地 NUMA 主机 KV 配置参考 [`Qwen/Qwen3.8-Flash-Next-FP8`](https://huggingface.co/Qwen/Qwen3.8-Flash-Next-FP8)、`llm-compressor#3469` 及 `vLLM` 官方 CPU KV 卸载文档。*
+*§吞吐列采用合成解码压测（`max_tokens=768`，`xhigh` 档，16 条预设数理与编程提示词见代码仓库 `eval/run_ple_and_runtime_matrix.py`；¶固态盘按需读取在调用 `POSIX_FADV_DONTNEED` 清空页缓存后测得）。`80K` 困惑度覆盖 `191,902` 个词元（`FP8` / `NVFP4` 的 top-1 一致率为 `96.18%` / `95.31%`）。`306` 题单遍 `pass@1` 逐题配对含 `medium` 档 `BFCL v4 Live`（`76`）、`IFBench`（`50`）、`GPQA Diamond`（`40`）、`LiveCodeBench v6`（`40`）、`AIME 2026`（`30`）与 `xhigh` 档 `RULER 32K/64K/112K`（`36`）、`LongBench-v2 short`（`30`）、`Video MP4 Temporal`（`4`），三组答对题数分别为 `258`、`251` 与 `256` 题。`FP8` 嵌入表与本地 NUMA 主机 KV 配置参考 [`Qwen/Qwen3.8-Flash-Next-FP8`](https://huggingface.co/Qwen/Qwen3.8-Flash-Next-FP8)、`llm-compressor#3469` 及 `vLLM` 官方 CPU KV 卸载文档。*
 
 ## 逐题配对精度评测（`128K` 上下文窗口，`0` 截断）
 
@@ -67,15 +67,15 @@
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | `RULER`（`32K–112K`，`N=36`）¶ | `1` | `71.7` | **`140.2`** | **`+95.5%`** | — | — | — | **`2.03`** | — |
 | `IFBench` 真实题 | `1` | `78.7` | **`138.7`** | **`+76.2%`** | `12.55` | **`7.07`** | `3.32` | **`2.06`** | **`-38.0%`** |
-| 自拟 16 题固定长度测速（上限 `768` 词元） | `1` | `78.3` | **`124.5`** | **`+59.1%`** | `12.54` | **`7.99`** | `2.93` | **`1.91`** | **`-34.7%`** |
-| 自拟 16 题固定长度测速（上限 `768` 词元） | `4` | `233.8` | **`333.4`** | **`+42.6%`** | `15.90` | **`11.36`** | `1.14` | **`0.88`** | **`-22.9%`** |
+| 合成解码压测（`768` 词元） | `1` | `78.3` | **`124.5`** | **`+59.1%`** | `12.54` | **`7.99`** | `2.93` | **`1.91`** | **`-34.7%`** |
+| 合成解码压测（`768` 词元） | `4` | `233.8` | **`333.4`** | **`+42.6%`** | `15.90` | **`11.36`** | `1.14` | **`0.88`** | **`-22.9%`** |
 | `IFBench` 真实题 | `4` | `247.1` | **`335.8`** | **`+35.9%`** | `15.89` | **`10.55`** | `1.16` | **`0.88`** | **`-24.1%`** |
-| 自拟 16 题固定长度测速（上限 `768` 词元） | `6` | `332.1` | **`423.1`** | **`+27.4%`** | `17.65` | **`13.32`** | `0.89` | **`0.69`** | **`-22.8%`** |
+| 合成解码压测（`768` 词元） | `6` | `332.1` | **`423.1`** | **`+27.4%`** | `17.65` | **`13.32`** | `0.89` | **`0.69`** | **`-22.8%`** |
 | `IFBench` 真实题 | `8` | `372.4` | **`404.0`** | **`+8.5%`** | `19.67` | **`12.48`** | `0.77` | **`0.73`** | **`-5.3%`** |
 | `RealWorldQA`（`N=765`） | `8` | `380.1` | `373.3` | `-1.8%` | `17.50` | **`10.70`** | `0.78` | `0.80` | `+2.2%` |
-| 自拟 16 题固定长度测速（上限 `768` 词元） | `8` | `410.2` | `394.7` | `-3.8%` | `19.08` | **`13.66`** | `0.73` | `0.74` | `+1.4%` |
+| 合成解码压测（`768` 词元） | `8` | `410.2` | `394.7` | `-3.8%` | `19.08` | **`13.66`** | `0.73` | `0.74` | `+1.4%` |
 | `IFBench` 真实题‖ | `10` | `444.1` | `424.5` | `-4.4%` | `20.25` | **`12.48`** | `0.67` | `0.70` | `+3.8%` |
-| 自拟 16 题固定长度测速（上限 `768` 词元）‖ | `10` | `481.5` | `384.0` | `-20.2%` | `20.34` | **`12.90`** | `0.62` | `0.77` | `+23.8%` |
+| 合成解码压测（`768` 词元）‖ | `10` | `481.5` | `384.0` | `-20.2%` | `20.34` | **`12.90`** | `0.62` | `0.77` | `+23.8%` |
 
 ## 快速开始
 
@@ -98,4 +98,4 @@ docker compose -f "$DELTA/deploy/compose.a100_80gb_128k_mm_gdn8calib_mtpw4.yaml"
 docker update --cpuset-mems "$QWEN38_NUMA_MEM_NODE" qwen38-vllm && docker start qwen38-vllm
 ```
 
-- **使用提示与许可协议**：自拟 16 题固定长度测速使用代码仓库 `eval/run_ple_and_runtime_matrix.py` 中的 16 条数理与算法提示词（`BENCH_PROMPTS_16`，固定 `max_tokens=768`，`xhigh` 档）；`RULER`、`IFBench` 与 `RealWorldQA` 均取自公开真实题集。¶`RULER` 对照组运行于 `1 Hz` NVML 采集接入前（耗时 `73.8 → 33.5 min`）。‖`bs=10` 下无 MTP 的 `Intel` 启用 `--max-num-seqs 16`，4 位 `MTP-3` 为 `--max-num-seqs 8`。`FP8` 嵌入表与本地 NUMA 主机 KV 实践参考 `Qwen/Qwen3.8-Flash-Next-FP8`、`llm-compressor#3469` 与 `vLLM` 文档。`1–8` 路并发保持静态 `MTP-3`（动态步数表在 80 GB 显存下实测降速 `45.9%–56.1%`）；纯文档问答轮次请不传 `tools` 或传入 `tool_choice="none"`（上游 `vLLM` [#57541](https://github.com/vllm-project/vllm/issues/57541)）。校验见 [`SHA256SUMS`](SHA256SUMS)，溯源见 [`DERIVATION.txt`](DERIVATION.txt)。权重遵循 **[Qwen Community License 1.0](LICENSE)**，`tools/` 与 [`walle2077/qwen38-flash-quant`](https://github.com/walle2077/qwen38-flash-quant) 采用 **[Apache-2.0](tools/LICENSE-Apache-2.0)** 许可；联系邮箱：[hel978961@gmail.com](mailto:hel978961@gmail.com)。
+- **使用提示与许可协议**：合成解码压测（`768` 词元）使用代码仓库 `eval/run_ple_and_runtime_matrix.py` 中的 16 条预设数理与编程提示词（`BENCH_PROMPTS_16`，固定 `max_tokens=768`，`xhigh` 档）；`RULER`、`IFBench` 与 `RealWorldQA` 均取自公开真实题集。¶`RULER` 对照组运行于 `1 Hz` NVML 采集接入前（耗时 `73.8 → 33.5 min`）。‖`bs=10` 下无 MTP 的 `Intel` 启用 `--max-num-seqs 16`，4 位 `MTP-3` 为 `--max-num-seqs 8`。`FP8` 嵌入表与本地 NUMA 主机 KV 实践参考 `Qwen/Qwen3.8-Flash-Next-FP8`、`llm-compressor#3469` 与 `vLLM` 文档。`1–8` 路并发保持静态 `MTP-3`（动态步数表在 80 GB 显存下实测降速 `45.9%–56.1%`）；纯文档问答轮次请不传 `tools` 或传入 `tool_choice="none"`（上游 `vLLM` [#57541](https://github.com/vllm-project/vllm/issues/57541)）。校验见 [`SHA256SUMS`](SHA256SUMS)，溯源见 [`DERIVATION.txt`](DERIVATION.txt)。权重遵循 **[Qwen Community License 1.0](LICENSE)**，`tools/` 与 [`walle2077/qwen38-flash-quant`](https://github.com/walle2077/qwen38-flash-quant) 采用 **[Apache-2.0](tools/LICENSE-Apache-2.0)** 许可；联系邮箱：[hel978961@gmail.com](mailto:hel978961@gmail.com)。
