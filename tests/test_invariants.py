@@ -439,7 +439,9 @@ FORBIDDEN_PUBLIC_DOC_PATTERNS = [
 ]
 
 
-def _validate_markdown_doc(text: str, rel_name: str) -> None:
+def _validate_markdown_doc(
+    text: str, rel_name: str, *, forbid_table_score_fractions: bool = False
+) -> None:
     import re
 
     for pat in FORBIDDEN_PUBLIC_DOC_PATTERNS:
@@ -465,6 +467,19 @@ def _validate_markdown_doc(text: str, rel_name: str) -> None:
                     raise ValueError(
                         f"Inconsistent markdown table columns {col_counts} in {rel_name}"
                     )
+                if forbid_table_score_fractions:
+                    for row in block[2:]:
+                        cleaned = re.sub(r"https?://\S+", "", row)
+                        cleaned = re.sub(r"\]\([^)]+\)", "]()", cleaned)
+                        m_frac = re.search(
+                            r"(?<![A-Za-z0-9_.-])(?!16/32\b)\d[\d,]*/\d[\d,]*(?![A-Za-z0-9_.-])",
+                            cleaned,
+                        )
+                        if m_frac:
+                            raise ValueError(
+                                f"Raw score fraction {m_frac.group(0)!r} in markdown table of {rel_name}; "
+                                "use uniform percentages with a dedicated N column"
+                            )
         else:
             idx += 1
 
@@ -472,30 +487,51 @@ def _validate_markdown_doc(text: str, rel_name: str) -> None:
 def test_public_docs_free_of_internal_nicknames_and_uniform_tables() -> None:
     repo_root = Path(__file__).resolve().parents[1]
     md_paths = [
-        repo_root / "AGENTS.md",
-        repo_root / "README.md",
-        repo_root / "README_zh.md",
-        repo_root / "docs/quantization_rationale_and_pitfalls.md",
-        repo_root
-        / "releases/Qwen3.8-Flash-Next-W4A16-AutoRound-MTP-INT4-MSE/README.md",
-        repo_root
-        / "releases/Qwen3.8-Flash-Next-W4A16-AutoRound-MTP-INT4-MSE/README_zh.md",
-        repo_root / "releases/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4/README.md",
-        repo_root
-        / "releases/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4/README_zh.md",
+        (repo_root / "AGENTS.md", False),
+        (repo_root / "README.md", True),
+        (repo_root / "README_zh.md", True),
+        (repo_root / "docs/quantization_rationale_and_pitfalls.md", False),
+        (
+            repo_root
+            / "releases/Qwen3.8-Flash-Next-W4A16-AutoRound-MTP-INT4-MSE/README.md",
+            True,
+        ),
+        (
+            repo_root
+            / "releases/Qwen3.8-Flash-Next-W4A16-AutoRound-MTP-INT4-MSE/README_zh.md",
+            True,
+        ),
+        (
+            repo_root
+            / "releases/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4/README.md",
+            True,
+        ),
+        (
+            repo_root
+            / "releases/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4/README_zh.md",
+            True,
+        ),
     ]
-    for p in md_paths:
+    for p, strict_table_scores in md_paths:
         _validate_markdown_doc(
-            p.read_text(encoding="utf-8"), str(p.relative_to(repo_root))
+            p.read_text(encoding="utf-8"),
+            str(p.relative_to(repo_root)),
+            forbid_table_score_fractions=strict_table_scores,
         )
 
-    # Negative controls: internal shard nickname, colloquialism, or ragged table must fail
+    # Negative controls: internal shard nickname, colloquialism, ragged table, or raw table fraction must fail
     with pytest.raises(ValueError, match="第 16 号"):
         _validate_markdown_doc("将第 16 号词表转换为 FP8", "neg_shard.md")
     with pytest.raises(ValueError, match="显存账本"):
         _validate_markdown_doc("## 80GB 显存账本", "neg_metaphor.md")
     with pytest.raises(ValueError, match="Inconsistent markdown table columns"):
         _validate_markdown_doc("| A | B |\n|---|---|\n| 1 | 2 | 3 |", "neg_table.md")
+    with pytest.raises(ValueError, match="Raw score fraction"):
+        _validate_markdown_doc(
+            "| Bench | BF16 | Ours |\n|---|---:|---:|\n| GPQA | 91.7% | 182/198 (91.92%) |",
+            "neg_fraction.md",
+            forbid_table_score_fractions=True,
+        )
 
 
 def test_precommit_hook_size_limit_allows_uv_lock_and_blocks_large_other_files() -> (

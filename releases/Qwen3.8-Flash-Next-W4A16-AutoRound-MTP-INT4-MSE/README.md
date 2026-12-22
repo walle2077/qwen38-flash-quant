@@ -37,21 +37,21 @@ tags:
 
 ### 1. Weight Reconstruction (`512` MTP Experts, `2,516,582,400` Parameters)
 
-| Quantization Method (`W4A16`, `group_size=128`) | NRMSE ↓ | SNR (dB) ↑ | Cosine Similarity ↑ | Relative MAE ↓ |
+| Quantization Method (`W4A16`, `group_size=128`) | NRMSE (%) ↓ | SNR (dB) ↑ | Cosine Similarity ↑ | Relative MAE (%) ↓ |
 |---|---:|---:|---:|---:|
-| Unclipped RTN (`scale = amax(|w|) / 7.0`) | 0.127314 | 17.902 | 0.991997 | 13.50% |
-| **25-Point `[-8, +7]` MSE Clipping (this checkpoint)** | **0.109306 (-14.1%)** | **19.227 (+1.33 dB)** | **0.994008** | **11.16% (-17.4%)** |
+| Unclipped RTN (`scale = amax(|w|) / 7.0`) | `12.73%` | `17.90` | `0.9920` | `13.50%` |
+| **25-Point `[-8, +7]` MSE Clipping (this checkpoint)** | **`10.93%` (`-14.1%`)** | **`19.23` (`+1.33`)** | **`0.9940`** | **`11.16%` (`-17.4%`)** |
 
 ### 2. End-to-End Throughput & Speculative Acceptance (`--language-model-only`)
 
 Coding/SQL/refactoring columns use 3 fixed prompts under default thinking mode with greedy decoding (`temperature=0.0`, `max_tokens=600`); `sharegpt` columns use `vllm bench serve` at concurrency `1` and `16` ([`evidence/a100_80gb_benchmarks.md`](evidence/a100_80gb_benchmarks.md)):
 
-| Configuration | `model_extra_tensors` | Expert Offload | Context | MTP-3 Accept (`tau`) | Python Coding (`3`-task range) | `sharegpt` `c=1` (`TPOT p50`) | `sharegpt` `c=16` (`TPOT p50`) |
+| Configuration | `model_extra_tensors` | Expert Offload | Context | MTP-3 Accept (`τ`) | Python Coding (`tok/s`, 3-task range) | `sharegpt` `c=1` (`tok/s`, TPOT) | `sharegpt` `c=16` (`tok/s`, TPOT) |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| No MTP baseline (text-only) | — | 0 GiB | 128K | — (`1.00`) | 79.6 tok/s | 75.6 (`12.2 ms`) | 190.6 (`54.4 ms`) |
-| BF16 MTP-3 (minimum offload to boot) | 4.86 GiB | 5 GiB UVA | 128K | 53.7% (`2.61`) | 76.6 tok/s | — | 116.7 |
-| Unclipped RTN INT4 MTP-3 (`absmax / 7.0`) | 1.39 GiB | 0 GiB | 64K | 47.2% (`2.41`) | 131.2 (`121.6–147.1`) | 115.9 (`8.1 ms`) | 234.7 (`11.6 ms`) |
-| **25-Point MSE INT4 MTP-3 (this checkpoint)** | **1.39 GiB** | **0 GiB** | **64K** | **54.0% (`2.62`)** | **140.4 (`133.7–160.5`)** | **116.1 (`8.1 ms`)** | **230.0 (`10.9 ms`)** |
+| No MTP baseline (text-only) | — | `0 GiB` | `128K` | — (`1.00`) | `79.6` | `75.6` (`12.2 ms`) | `190.6` (`54.4 ms`) |
+| BF16 MTP-3 (minimum offload to boot) | `4.86 GiB` | `5 GiB` UVA | `128K` | `53.7%` (`2.61`) | `76.6` | — | `116.7` |
+| Unclipped RTN INT4 MTP-3 (`absmax / 7.0`) | `1.39 GiB` | `0 GiB` | `64K` | `47.2%` (`2.41`) | `131.2` (`121.6–147.1`) | `115.9` (`8.1 ms`) | `234.7` (`11.6 ms`) |
+| **25-Point MSE INT4 MTP-3 (this checkpoint)** | **`1.39 GiB`** | **`0 GiB`** | **`64K`** | **`54.0%` (`2.62`)** | **`140.4` (`133.7–160.5`)** | **`116.1` (`8.1 ms`)** | **`230.0` (`10.9 ms`)** |
 
 ## Quick Start
 

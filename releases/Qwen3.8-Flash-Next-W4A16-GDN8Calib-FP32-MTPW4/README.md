@@ -36,54 +36,71 @@ tags:
 - **4-bit `MTP-3` Draft Experts (`-3.47 GiB`, `4.86 → 1.39 GiB`)**: 25-point `[-8, +7]` MSE symmetric `W4A16` (`group_size=128`) across `512` routed MTP experts (`19.23 dB` weight SNR, `54.0%` coding acceptance).
 - **Calibrated 8-bit Hybrid Attention (`-2.43 GiB`, `4.98 → 2.55 GiB`)**: Cholesky GPTQ symmetric `W8A16` (`group_size=128`, `bfloat16`-snapped scales, `50.42 dB` mean held-out layer SNR) across `108` `GatedDeltaNet` and `48` `QSA` projections, calibrated on `256` deduplicated public `train`-split multimodal samples; `GatedDeltaNet` decay gates, QSA `indexer`, `visual.*`, `shared_expert`, `hyper_connection*`, `embed_tokens`, and `lm_head` stay in 16/32-bit with `--mamba-ssm-cache-dtype float32`.
 
-Measured under identical conditions (`1 × NVIDIA A100 80GB PCIe`, stock `vLLM v0.35.0`, `GDN8Calib-FP32-MTPW4`, `128K` multimodal + 4-bit `MTP-3`, `0 GiB` expert offload):
+Measured under identical serving conditions (`1 × NVIDIA A100 80GB PCIe`, stock `vLLM v0.35.0`, `GDN8Calib-FP32-MTPW4`, `128K` multimodal + 4-bit `MTP-3`, `0 GiB` expert offload):
 
-| Host RAM Tier & 51.2B N-gram Table Mode | N-gram Table (`Host KV`) | Container RAM | GPU KV Tokens | `768`-tok `xhigh` `bs=1` / `bs=8` | `80K` PPL (`191,902` tok, Top-1) | `306`-Item Paired Acc (McNemar `p`)§ |
-|---|---|---|---|---|---|---|
-| **≥ 262 GiB RAM** (320–384 GiB rec.): Default BF16 (`cpu_offload`) | `95.37 GiB` (`128 GiB`) | `266.6 GiB` | `135,971` | `136.5` / `349.5 tok/s` | `3.51009` (baseline) | `258/306` (84.31%, baseline) |
-| **192–256 GiB RAM**: Local `FP8` (`tools/quantize_ngram_ple.py`) | `47.68 GiB` (`64 GiB`) | **`170.2 GiB`** | `139,646` | **`150.0`** / **`367.4 tok/s`** | **`3.51167`** (`+0.045%`, `96.18%`) | `251/306` (82.03%, `p=0.31`) |
-| **128 GiB RAM (no fast NVMe)**: Local `NVFP4` (`tools/quantize_ngram_ple.py`) | `26.82 GiB` (`32 GiB`) | **`93.5 GiB`** | `140,871` | `145.1` / `365.8 tok/s` | `3.52623` (`+0.46%`, `95.31%`) | `256/306` (83.66%, `p=0.84`) |
-| **64–96 GiB RAM + NVMe**: BF16 on SSD (`disk_offload` + `lazy`) | `95.37 GiB` SSD (`32 GiB`) | **`40.9 GiB`** | **`143,321`** | `131.7` / `340.1 tok/s` (evicted cache) | `3.51009` (bit-identical) | `258/306` (84.31%, bit-identical) |
+| Host RAM Tier | 51.2B N-gram Table Mode | Table + Host KV | Container RAM | GPU KV Tokens | `bs=1` (`tok/s`) | `bs=8` (`tok/s`) | `80K` PPL (`Δ`) | `306`-Item Acc§ | McNemar `p` |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **≥ 262 GiB** (320–384 rec.) | Default BF16 (`cpu_offload`) | `95.4 + 128 GiB` | `266.6 GiB` | `135,971` | `136.5` | `349.5` | `3.5101` (base) | `84.31%` | baseline |
+| **192–256 GiB** | Local `FP8` (`tools/quantize_ngram_ple.py`) | `47.7 + 64 GiB` | **`170.2 GiB`** | `139,646` | **`150.0`** | **`367.4`** | **`3.5117`** (`+0.04%`) | `82.03%` | `0.3105` |
+| **128 GiB** (no fast NVMe) | Local `NVFP4` (`tools/quantize_ngram_ple.py`) | `26.8 + 32 GiB` | **`93.5 GiB`** | `140,871` | `145.1` | `365.8` | `3.5262` (`+0.46%`) | `83.66%` | `0.8450` |
+| **64–96 GiB** + NVMe | BF16 on SSD (`disk_offload` + `lazy`) | `95.4 SSD + 32 GiB` | **`40.9 GiB`** | **`143,321`** | `131.7`¶ | `340.1`¶ | `3.5101` (`0.00%`) | `84.31%` | identical |
 
-*§Paired `pass@1` across `BFCL v4 Live` (`76`), `IFBench` (`50`), `GPQA Diamond` (`40`), `LiveCodeBench v6` (`40`), and `AIME 2026` (`30`) at `medium` plus `RULER 32K/64K/112K` (`36`), `LongBench-v2 short` (`30`), and `Video MP4` (`4`) at `xhigh`.*
+*§Throughput columns measure `768`-token `xhigh` generation (¶SSD `disk_offload` measured after `POSIX_FADV_DONTNEED` cache eviction). `80K` PPL covers `191,902` tokens (`96.18%` / `95.31%` top-1 agreement for `FP8` / `NVFP4`). `306`-item paired `pass@1` covers `BFCL v4 Live` (`76`), `IFBench` (`50`), `GPQA Diamond` (`40`), `LiveCodeBench v6` (`40`), and `AIME 2026` (`30`) at `medium`, plus `RULER 32K/64K/112K` (`36`), `LongBench-v2 short` (`30`), and `Video MP4 Temporal` (`4`) at `xhigh` (`258`, `251`, and `256` correct out of `306` for BF16, `FP8`, and `NVFP4`).*
 
 ## Paired Accuracy Evaluation (`128K` Context Window, `0` Truncations)
 
-- **8 Official Full-Set Benchmarks (`reasoning_effort="xhigh"`, `2,343` items)**: **`2,037/2,343 (86.94%)`** vs untouched-attention `Intel/Qwen3.8-Flash-Next-W4A16-AutoRound` **`2,036/2,343 (86.90%)`** (`+0.04 pp`, 95% CI `[-1.03, +1.12] pp`, McNemar `p = 1.0000`).
-- **All Paired Evaluations (`2,725` evaluations = `2,489` `xhigh` + `236` `medium`)**: **`2,353/2,725 (86.35%)`** vs **`2,349/2,725 (86.20%)`** (`+0.15 pp`, 95% CI `[-0.91, +1.20] pp`, McNemar `p = 0.8376`); `191,902`-token `80K` PPL `3.51496 → 3.51009` (`96.31%` top-1 agreement).
+All accuracy columns below are reported on a uniform **0–100% scale** (`pass@1` paired evaluation under identical `EvalScope` settings for both `W4A16` models; `N` = evaluated items):
+- **8 Official Full-Set Benchmarks (`xhigh`, `N = 2,343`)**: **`86.94%`** vs untouched-attention `Intel` W4A16 **`86.90%`** (`+0.04 pp`, 95% CI `[-1.03, +1.12] pp`, McNemar `p = 1.0000`).
+- **All Paired Evaluations (`N = 2,725`: `2,489` `xhigh` + `236` `medium`)**: **`86.35%`** vs **`86.20%`** (`+0.15 pp`, 95% CI `[-0.91, +1.20] pp`, McNemar `p = 0.8376`); `191,902`-token `80K` PPL `3.5150 → 3.5101` (`96.31%` top-1 agreement).
 
-| Benchmark (`N`) | Reasoning Effort | `Qwen3.8-Flash-Next` Official BF16* | `Intel` W4A16 (`128K`) | **`GDN8Calib-FP32-MTPW4` (`128K` + `MTP-3`)** | McNemar `p` |
-|---|---|---:|---:|---:|---:|
-| `IFBench` (`300`, strict / loose) | `xhigh` | 81.3% | `223/300` (74.33%) / `244/300` (81.33%) | **`222/300` (74.00%) / `244/300` (81.33%)** | `1.0000` |
-| `GPQA Diamond` (`198`) | `xhigh` | 91.7% | `181/198` (91.41%) | **`182/198` (91.92%)** | `1.0000` |
-| `LiveCodeBench v6` (`175`) | `xhigh` | 91.9% | `155/175` (88.57%) | **`157/175` (89.71%)** | `0.7266` |
-| `RealWorldQA` (`765`) | `xhigh` | 88.5% | `661/765` (86.41%) | **`663/765` (86.67%)** | `0.8877` |
-| `MathVision testmini` (`304`, without Code Interpreter) | `xhigh` | 90.6%† | `264/304` (86.84%) | **`261/304` (85.86%)** | `0.7011` |
-| `AIME 2025` / `AIME 2026` (`30` each) | `xhigh` | — | `30/30` (100.00%) / `30/30` (100.00%) | **`30/30` (100.00%) / `29/30` (96.67%)** | `1.0000` |
-| `IFEval` (`541`, strict / loose) | `xhigh` | — | `492/541` (90.94%) / `509/541` (94.09%) | **`493/541` (91.13%) / `505/541` (93.35%)** | `1.0000` |
-| `BFCL v4 Live` (`76`) | `xhigh` | — | `58/76` (76.32%) | **`55/76` (72.37%)** | `0.6291` |
-| `LongBench-v2` (`30`, `short` subset) | `xhigh` | — | `16/30` (53.33%) | **`20/30` (66.67%)** | `0.2188` |
-| `RULER` (`32K / 64K / 112K`, `36`) | `xhigh` | — | `32/36` (88.89%) | **`33/36` (91.67%)** | `1.0000` |
-| `Video MP4 Temporal` (`4`) | `xhigh` | — | `3/4` (75.00%) | **`3/4` (75.00%)** | `1.0000` |
-| 5-Suite `medium` Evaluation (`236`)‡ | `medium` | — | `204/236` (86.44%) | **`205/236` (86.86%)** | `1.0000` |
+| Benchmark | Effort | `N` | `Qwen3.8` BF16* | `Intel` W4A16 | **`GDN8Calib-FP32-MTPW4`** | `Δ` (pp) | McNemar `p` |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `IFBench` (strict) | `xhigh` | `300` | — | `74.33%` | **`74.00%`** | `-0.33` | `1.0000` |
+| `IFBench` (loose) | `xhigh` | `300` | `81.3%` | `81.33%` | **`81.33%`** | `0.00` | — |
+| `GPQA Diamond` | `xhigh` | `198` | `91.7%` | `91.41%` | **`91.92%`** | `+0.51` | `1.0000` |
+| `LiveCodeBench v6` | `xhigh` | `175` | `91.9%` | `88.57%` | **`89.71%`** | `+1.14` | `0.7266` |
+| `RealWorldQA` | `xhigh` | `765` | `88.5%` | `86.41%` | **`86.67%`** | `+0.26` | `0.8877` |
+| `MathVision testmini` (no CI) | `xhigh` | `304` | `90.6%`† | `86.84%` | **`85.86%`** | `-0.99` | `0.7011` |
+| `AIME 2025` | `xhigh` | `30` | — | `100.00%` | **`100.00%`** | `0.00` | `1.0000` |
+| `AIME 2026` | `xhigh` | `30` | — | `100.00%` | **`96.67%`** | `-3.33` | `1.0000` |
+| `IFEval` (strict) | `xhigh` | `541` | — | `90.94%` | **`91.13%`** | `+0.18` | `1.0000` |
+| `IFEval` (loose) | `xhigh` | `541` | — | `94.09%` | **`93.35%`** | `-0.74` | — |
+| `BFCL v4 Live` | `xhigh` | `76` | — | `76.32%` | **`72.37%`** | `-3.95` | `0.6291` |
+| `LongBench-v2` (`short`) | `xhigh` | `30` | — | `53.33%` | **`66.67%`** | `+13.33` | `0.2188` |
+| `RULER` (`32K / 64K / 112K`) | `xhigh` | `36` | — | `88.89%` | **`91.67%`** | `+2.78` | `1.0000` |
+| `Video MP4 Temporal` | `xhigh` | `4` | — | `75.00%` | **`75.00%`** | `0.00` | `1.0000` |
+| 5-Suite `medium` Subset‡ | `medium` | `236` | — | `86.44%` | **`86.86%`** | `+0.42` | `1.0000` |
+| **8 Official Full Sets (`xhigh`)** | **`xhigh`** | **`2,343`** | — | **`86.90%`** | **`86.94%`** | **`+0.04`** | **`1.0000`** |
+| **All Paired Evaluations** | **pooled** | **`2,725`** | — | **`86.20%`** | **`86.35%`** | **`+0.15`** | **`0.8376`** |
 
-*\*Official BF16 figures are from [`Qwen/Qwen3.8-Flash-Next`](https://huggingface.co/Qwen/Qwen3.8-Flash-Next) (multi-trial `avg@K`; `—` = unpublished). Both W4A16 columns are single-pass `pass@1` paired runs. †Official `90.6%` is on full `MathVision` without Code Interpreter. ‡`BFCL v4 Live` (`62/76` vs `62/76`), `IFBench` strict (`42/50` vs `41/50`), `GPQA Diamond` (`35/40` vs `37/40`), `LiveCodeBench` (`39/40` vs `39/40`), `AIME 2026` (`27/30` vs `25/30`).*
+*\*Official BF16 figures are from [`Qwen/Qwen3.8-Flash-Next`](https://huggingface.co/Qwen/Qwen3.8-Flash-Next) (multi-trial `avg@K`, reported to 1 decimal place; `—` = unpublished). Primary paired McNemar tests for `IFBench` and `IFEval` use the `strict` metric. †Official `90.6%` is on full `MathVision` without Code Interpreter. ‡`Intel → GDN8Calib`: `BFCL v4 Live` `81.58% → 81.58%` (`N=76`), `IFBench` strict `82.00% → 84.00%` (`N=50`), `GPQA Diamond` `92.50% → 87.50%` (`N=40`), `LiveCodeBench v6` `97.50% → 97.50%` (`N=40`), `AIME 2026` `83.33% → 90.00%` (`N=30`).*
+
+<details>
+<summary>Exact paired item counts (correct / N) and 95% confidence intervals</summary>
+
+- **8 Official Full Sets (`N = 2,343`)**: `Intel` `2,036` vs `GDN8Calib` `2,037` (`95% CI [-1.03, +1.12] pp`).
+- **All Paired Evaluations (`N = 2,725`)**: `Intel` `2,349` vs `GDN8Calib` `2,353` (`95% CI [-0.91, +1.20] pp`).
+- **Per-suite `Intel` vs `GDN8Calib` hits**: `IFBench` strict `223` vs `222` (`300`), loose `244` vs `244` (`300`); `GPQA Diamond` `181` vs `182` (`198`); `LiveCodeBench v6` `155` vs `157` (`175`); `RealWorldQA` `661` vs `663` (`765`); `MathVision testmini` `264` vs `261` (`304`); `AIME 2025` `30` vs `30` (`30`); `AIME 2026` `30` vs `29` (`30`); `IFEval` strict `492` vs `493` (`541`), loose `509` vs `505` (`541`); `BFCL v4 Live` `58` vs `55` (`76`); `LongBench-v2 short` `16` vs `20` (`30`); `RULER` `32` vs `33` (`36`); `Video MP4` `3` vs `3` (`4`); 5-suite `medium` `204` vs `205` (`236`). Full JSON: [`walle2077/qwen38-flash-quant`](https://github.com/walle2077/qwen38-flash-quant/blob/main/results/paired_2725_eval/full_paired_eval_and_telemetry.json).
+
+</details>
 
 ## Matched-Concurrency Throughput, TPOT & GPU Energy
 
 **Measured Hardware & Runtime Config**: `1 × NVIDIA A100-PCIE-80GB` (NVML hardware energy), dual-socket Xeon 8358P with local NUMA RAM binding (`95.37 GiB` BF16 N-gram table in pinned host RAM + `128 GiB` host KV cache), stock `vLLM v0.35.0`, `128K` multimodal enabled, `--mamba-ssm-cache-dtype float32`, `0 GiB` expert offload, `reasoning_effort="xhigh"`. Every row uses identical client concurrency (`bs`) and identical prompts on both models:
 
-| Workload & Matched Concurrency (`xhigh`) | `Intel` W4A16 (No MTP: `tok/s` · `TPOT` · `J/tok`) | **`GDN8Calib-FP32-MTPW4` (4-bit MTP-3: `tok/s` · `TPOT` · `J/tok`)** | Relative Delta (`Δ tok/s` / `Δ TPOT` / `Δ J/tok`) |
-|---|---|---|---|
-| `RULER` (`32K / 64K / 112K`, `bs=1`, `36`)¶ | `71.7 tok/s` · `—` · `—` (`73.8 min`) | **`140.2 tok/s` · `—` · `2.03 J/tok`** (`33.5 min`) | **`+95.5%` / `—` / `—`** |
-| `IFBench` real prompts (`bs=1`) | `78.7` · `12.55 ms` · `3.32 J/tok` | **`138.7` · `7.07 ms` · `2.06 J/tok`** | **`+76.2%` / `-43.7%` / `-38.0%`** |
-| `STEM` reasoning (`bs=1` / `bs=4` / `bs=6`) | `78.3` / `233.8` / `332.1 tok/s` | **`124.5` / `333.4` / `423.1 tok/s`** | **`+59.1%` / `+42.6%` / `+27.4%`** |
-| `IFBench` real prompts (`bs=4`) | `247.1` · `15.89 ms` · `1.16 J/tok` | **`335.8` · `10.55 ms` · `0.883 J/tok`** | **`+35.9%` / `-33.6%` / `-24.1%`** |
-| `IFBench` real prompts (`bs=8`) | `372.4` · `19.67 ms` · `0.770 J/tok` | **`404.0` · `12.48 ms` · `0.729 J/tok`** | **`+8.5%` / `-36.6%` / `-5.3%`** |
-| `RealWorldQA` (`bs=8`, `765` items) | `380.1` · `17.5 ms` · `0.778 J/tok` | `373.3` · **`10.7 ms`** · `0.795 J/tok` | `-1.8%` / **`-38.8%`** / `+2.2%` |
-| `STEM` reasoning (`bs=8`) | `410.2` · `19.08 ms` · `0.726 J/tok` | `394.7` · **`13.66 ms`** · `0.737 J/tok` | `-3.8%` / **`-28.4%`** / `+1.4%` |
-| `IFBench` real prompts (`bs=10`)‖ | `444.1` · `20.25 ms` · `0.670 J/tok` | `424.5` · **`12.48 ms`** · `0.696 J/tok` | `-4.4%` / **`-38.4%`** / `+3.8%` |
-| `STEM` reasoning (`bs=10`)‖ | `481.5` · `20.34 ms` · `0.623 J/tok` | `384.0` · **`12.90 ms`** · `0.771 J/tok` | `-20.2%` / **`-36.6%`** / `+23.8%` |
+| Workload (`xhigh`) | `bs` | `Intel` (`tok/s`) | `GDN8+MTPW4` (`tok/s`) | `Δ` Speed | `Intel` TPOT (`ms`) | `GDN8+MTPW4` TPOT (`ms`) | `Intel` (`J/tok`) | `GDN8+MTPW4` (`J/tok`) | `Δ` Energy |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `RULER` (`32K–112K`, `N=36`)¶ | `1` | `71.7` | **`140.2`** | **`+95.5%`** | — | — | — | **`2.03`** | — |
+| `IFBench` real prompts | `1` | `78.7` | **`138.7`** | **`+76.2%`** | `12.55` | **`7.07`** | `3.32` | **`2.06`** | **`-38.0%`** |
+| `STEM` reasoning | `1` | `78.3` | **`124.5`** | **`+59.1%`** | `12.54` | **`7.99`** | `2.93` | **`1.91`** | **`-34.7%`** |
+| `STEM` reasoning | `4` | `233.8` | **`333.4`** | **`+42.6%`** | `15.90` | **`11.36`** | `1.14` | **`0.88`** | **`-22.9%`** |
+| `IFBench` real prompts | `4` | `247.1` | **`335.8`** | **`+35.9%`** | `15.89` | **`10.55`** | `1.16` | **`0.88`** | **`-24.1%`** |
+| `STEM` reasoning | `6` | `332.1` | **`423.1`** | **`+27.4%`** | `17.65` | **`13.32`** | `0.89` | **`0.69`** | **`-22.8%`** |
+| `IFBench` real prompts | `8` | `372.4` | **`404.0`** | **`+8.5%`** | `19.67` | **`12.48`** | `0.77` | **`0.73`** | **`-5.3%`** |
+| `RealWorldQA` (`N=765`) | `8` | `380.1` | `373.3` | `-1.8%` | `17.50` | **`10.70`** | `0.78` | `0.80` | `+2.2%` |
+| `STEM` reasoning | `8` | `410.2` | `394.7` | `-3.8%` | `19.08` | **`13.66`** | `0.73` | `0.74` | `+1.4%` |
+| `IFBench` real prompts‖ | `10` | `444.1` | `424.5` | `-4.4%` | `20.25` | **`12.48`** | `0.67` | `0.70` | `+3.8%` |
+| `STEM` reasoning‖ | `10` | `481.5` | `384.0` | `-20.2%` | `20.34` | **`12.90`** | `0.62` | `0.77` | `+23.8%` |
 
 ## Quick Start
 
@@ -105,4 +122,4 @@ docker compose -f "$DELTA/deploy/compose.a100_80gb_128k_mm_gdn8calib_mtpw4.yaml"
 docker update --cpuset-mems "$QWEN38_NUMA_MEM_NODE" qwen38-vllm && docker start qwen38-vllm
 ```
 
-- **Notes & License**: ¶`RULER` baseline ran before 1 Hz NVML attach. ‖At `bs=10`, no-MTP `Intel` runs `--max-num-seqs 16` vs `--max-num-seqs 8` for `MTP-3`. `FP8` N-gram table and NUMA-local CPU KV offloading follow `Qwen/Qwen3.8-Flash-Next-FP8`, `llm-compressor#3469`, and `vLLM` docs. Keep static `MTP-3` for `1–8` streams (dynamic `num_speculative_tokens_per_batch_size` regressed throughput `45.9%–56.1%` on 80 GB VRAM); omit `tools` or pass `tool_choice="none"` on doc-only turns (`vLLM` [#57541](https://github.com/vllm-project/vllm/issues/57541)). Checksums: [`SHA256SUMS`](SHA256SUMS) · Lineage: [`DERIVATION.txt`](DERIVATION.txt). Weights: **[Qwen Community License 1.0](LICENSE)** · Tooling (`tools/`, [`walle2077/qwen38-flash-quant`](https://github.com/walle2077/qwen38-flash-quant)): **[Apache-2.0](tools/LICENSE-Apache-2.0)** · Contact: [hel978961@gmail.com](mailto:hel978961@gmail.com).
+- **Notes & License**: ¶`RULER` baseline ran before 1 Hz NVML attach (`73.8 → 33.5 min`). ‖At `bs=10`, no-MTP `Intel` runs `--max-num-seqs 16` vs `--max-num-seqs 8` for `MTP-3`. `FP8` N-gram table and NUMA-local CPU KV offloading follow `Qwen/Qwen3.8-Flash-Next-FP8`, `llm-compressor#3469`, and `vLLM` docs. Keep static `MTP-3` for `1–8` streams (dynamic `num_speculative_tokens_per_batch_size` regressed throughput `45.9%–56.1%` on 80 GB VRAM); omit `tools` or pass `tool_choice="none"` on doc-only turns (`vLLM` [#57541](https://github.com/vllm-project/vllm/issues/57541)). Checksums: [`SHA256SUMS`](SHA256SUMS) · Lineage: [`DERIVATION.txt`](DERIVATION.txt). Weights: **[Qwen Community License 1.0](LICENSE)** · Tooling (`tools/`, [`walle2077/qwen38-flash-quant`](https://github.com/walle2077/qwen38-flash-quant)): **[Apache-2.0](tools/LICENSE-Apache-2.0)** · Contact: [hel978961@gmail.com](mailto:hel978961@gmail.com).
