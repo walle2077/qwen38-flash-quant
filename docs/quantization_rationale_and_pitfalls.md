@@ -51,7 +51,7 @@
    - `qweight` 张量形状为 `[K // pack_factor, N]`，沿输入通道维 `K` 打包。
 3. **双插槽 Intel Xeon 的 RAPL 32 位微焦耳计数器周期性回绕**
    - 实测双插槽 Xeon 单颗 CPU 的 `/sys/class/powercap/intel-rapl/intel-rapl:{0,1}/max_energy_range_uj` 上限为 `262,143,328,850 uJ`（`262.143 kJ`，在单颗 `120–240 W` 功耗下每 `18–37` 分钟归零回绕一次），单路 DRAM 上限为 `65,712,999,613 uJ`（`65.713 kJ`）。
-   - 长时间评测若仅用首尾两个读数相减会漏计回绕次数；`src/qwen38_quant/rapl_unwrap.py` 对 `fast_1hz_energy_clocks.tsv` 的 `1 Hz` 采样序列逐秒解回绕积分（NVML 的 `gpu_energy_mj` 为 64 位单调累加**毫焦耳** `millijoules`；`system_total_energy_j` 为 GPU、CPU 封装与 DRAM 三项芯片级能耗之和，不含机箱风扇、硬盘与电源转换损耗）。
+   - 长时间评测若仅用首尾两个读数相减会漏计回绕次数；`src/qwen38_quant/rapl_unwrap.py` 对 `fast_1hz_energy_clocks.tsv` 的 `1 Hz` 采样序列逐秒解回绕积分（NVML 的 `gpu_energy_mj` 为 64 位单调累加**毫焦耳** `millijoules`，仅计量独占的 GPU 0；`cpu_pkg_energy_j`、`dram_energy_j` 与 `system_total_energy_j` 为整机双插槽 RAPL 原始读数，包含两颗插槽的空闲底噪以及共享节点上同期的其他 CPU/内存作业，不可直接归因给单个推理容器，也不含机箱风扇、硬盘与电源转换损耗）。
 
 ---
 

@@ -87,7 +87,7 @@
 | `IFBench` 真实题（上限 `1024` 词元）‖ | `10` | `444.1` | `424.5` | `-4.4%` | `20.25` | **`12.48`** | `0.67` | `0.70` | `+3.8%` |
 | 合成解码压测（`768` 词元）‖ | `10` | `481.5` | `384.0` | `-20.2%` | `20.34` | **`12.90`** | `0.62` | `0.77` | `+23.8%` |
 
-*合成解码压测（`768` 词元）使用 [`eval/run_ple_and_runtime_matrix.py`](eval/run_ple_and_runtime_matrix.py) 中的 16 条预设数理与编程提示词（`BENCH_PROMPTS_16`，固定 `max_tokens=768`，`xhigh` 档）；`RULER`、`IFBench` 与 `RealWorldQA` 均取自公开真实题集。¶`RULER` 独立脚本不输出逐词元 `TPOT`，且对照组运行于 `1 Hz` NVML 采集接入前（耗时 `73.8 → 33.5 min`）。‖`bs=10` 下无 MTP 的 `Intel` 启用 `--max-num-seqs 16`（10 路全并发），4 位 `MTP-3` 受 80 GB 显存限制为 `--max-num-seqs 8`（2 路短排队）。`2,725` 题次全程芯片级能耗（`17.02` 活跃小时，生成 `17,458,319` 个词元）：平均输出吞吐 `285.0 tok/s`，GPU 能耗 `4.997 kWh`（`1.030 J/tok`），双路 Xeon 处理器封装能耗 `4.050 kWh`，DRAM 能耗 `1.079 kWh`。`>= 10` 路离线批处理追求纯总吞吐时建议移除 `--speculative-config`；在 80 GB 显存下开启 `num_speculative_tokens_per_batch_size` 动态步数表会使吞吐下降 `45.9%–56.1%`，因此默认保持静态 `MTP-3`。*
+*合成解码压测（`768` 词元）使用 [`eval/run_ple_and_runtime_matrix.py`](eval/run_ple_and_runtime_matrix.py) 中的 16 条预设数理与编程提示词（`BENCH_PROMPTS_16`，固定 `max_tokens=768`，`xhigh` 档）；`RULER`、`IFBench` 与 `RealWorldQA` 均取自公开真实题集。¶`RULER` 独立脚本不输出逐词元 `TPOT`，且对照组运行于 `1 Hz` NVML 采集接入前（耗时 `73.8 → 33.5 min`）。‖`bs=10` 下无 MTP 的 `Intel` 启用 `--max-num-seqs 16`（10 路全并发），4 位 `MTP-3` 受 80 GB 显存限制为 `--max-num-seqs 8`（2 路短排队）。`2,725` 题次全程独占 GPU 能耗（NVML 硬件积分，`17.02` 活跃小时，生成 `17,458,319` 个词元）：平均输出吞吐 `285.0 tok/s`，GPU 均功耗 `293.6 W`，累计 `4.997 kWh`（`1.030 J/tok`；整机 CPU 与 DRAM 的 RAPL 原始读数含宿主机底噪及同节点其他 CPU/内存作业，不计作单容器推理能耗）。`>= 10` 路离线批处理追求纯总吞吐时建议移除 `--speculative-config`；在 80 GB 显存下开启 `num_speculative_tokens_per_batch_size` 动态步数表会使吞吐下降 `45.9%–56.1%`，因此默认保持静态 `MTP-3`。*
 
 ## 快速开始
 

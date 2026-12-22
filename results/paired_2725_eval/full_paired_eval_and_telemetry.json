@@ -602,8 +602,10 @@
     "overall_avg_output_tok_per_s": 284.98,
     "overall_gpu_j_per_out_tok": 1.0304,
     "total_gpu_energy_kwh": 4.997,
+    "overall_avg_gpu_power_w": 293.6,
     "total_cpu_pkg_energy_kwh": 4.05,
     "total_dram_energy_kwh": 1.079,
+    "energy_attribution_note": "GPU 0 NVML energy (4.997 kWh, 293.6 W mean, 1.0304 J/tok) is 100% exclusive to the inference container. Dual-socket Intel RAPL fields (cpu_pkg_energy_kwh, dram_energy_kwh, sys_j_per_out_tok) are unadjusted whole-host readings on a shared multi-tenant CPU/RAM node (idle/background host RAPL baseline ~153 W) and must not be attributed solely to the inference container.",
     "stages": [
       {
         "stage": "es_aime_full_xhigh",
