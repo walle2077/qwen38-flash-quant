@@ -80,12 +80,13 @@ def main() -> None:
     verify_staging_manifest(args.staging_dir, verify_all_hashes=args.verify_all_hashes)
 
     if args.platform == "hf":
-        token = os.environ.get("HF_TOKEN")
+        from huggingface_hub import HfApi, get_token
+
+        token = os.environ.get("HF_TOKEN") or get_token()
         if not token:
             raise RuntimeError(
-                "Set HF_TOKEN in environment before uploading to HuggingFace Hub."
+                "Authenticate via `hf auth login` or set HF_TOKEN before uploading to HuggingFace Hub."
             )
-        from huggingface_hub import HfApi
 
         api = HfApi(token=token)
         api.create_repo(
@@ -103,15 +104,18 @@ def main() -> None:
             folder_path=str(args.staging_dir),
         )
     else:
-        token = os.environ.get("MODELSCOPE_API_TOKEN")
-        if not token:
-            raise RuntimeError(
-                "Set MODELSCOPE_API_TOKEN in environment before uploading to ModelScope."
-            )
-        from modelscope.hub.api import HubApi
+        from modelscope.hub.api import HubApi, ModelScopeConfig
         from modelscope.hub.constants import ModelVisibility
         from modelscope.hub.errors import InvalidParameter, RequestError
         from requests.exceptions import HTTPError
+
+        token = (
+            os.environ.get("MODELSCOPE_API_TOKEN") or ModelScopeConfig.get_git_token()
+        )
+        if not token:
+            raise RuntimeError(
+                "Authenticate via `modelscope login` or set MODELSCOPE_API_TOKEN before uploading to ModelScope."
+            )
 
         # Isolate HOME / MODELSCOPE_CACHE inside an ephemeral directory so SDK login
         # never persists credentials or cookies to the host filesystem.
