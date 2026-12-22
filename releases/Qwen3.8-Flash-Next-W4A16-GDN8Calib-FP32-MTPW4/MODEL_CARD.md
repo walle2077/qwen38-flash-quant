@@ -33,7 +33,7 @@ tags:
 - **48-Layer Hybrid Attention Projections (`4.98 → 2.55 GiB`, `-2.43 GiB`)**: Quantized `108` `GatedDeltaNet` (`in_proj_qkv`, `in_proj_z`, `out_proj`) and `48` `Qwen Sparse Attention` (`q/k/v/o_proj`) matrices to symmetric `W8A16 g128` using **activation-calibrated Cholesky GPTQ** (`desc_act=False`, within-group static activation ordering) with **native `bfloat16`-snapped scales** (mean held-out output SNR **`50.423 dB`**, min `42.549 dB`).
   - Calibration corpus: `256` zero-overlap public `train`-split text, code, tool-calling, natural photo, chart, and science diagram samples (`13`-gram + SHA-256 + perceptual image hash deduplicated against every evaluation suite; `13` overlapping candidates dropped).
 - **Critical Sensitive Modules Protected in 16-bit / 32-bit**: `GatedDeltaNet` decay/write gates (`in_proj_a`, `in_proj_b`, `A_log`, `dt_bias`, `conv1d`), QSA sparse `indexer`, `embed_tokens`, `lm_head`, `visual.*`, `shared_expert`, `hyper_connection*`, MoE routers, and non-expert MTP layers stay in 16-bit (`5.25 GiB` total), while runtime recurrent SSM cache stays in **`--mamba-ssm-cache-dtype float32`** (`+0.00109` PPL delta at `48K–80K+` vs `+0.00715` under 16-bit SSM cache).
-- **Verified Zero Accuracy Degradation Across 2,725 Paired Items**: **`2,037 / 2,343 (86.94%)`** vs untouched-attention `Intel/Qwen3.8-Flash-Next-W4A16-AutoRound` **`2,036 / 2,343 (86.90%)`** across all 8 official full-set `xhigh` benchmarks (exact McNemar **`p = 1.0000`**, 95% CI `[-1.03, +1.12] pp`, `0` truncations); **`2,353 / 2,725 (86.35%)`** vs **`2,349 / 2,725 (86.20%)`** across all paired suites (exact McNemar **`p = 0.8380`**).
+- **Verified Zero Accuracy Degradation Across 2,725 Paired Items**: **`2,037 / 2,343 (86.94%)`** vs untouched-attention `Intel/Qwen3.8-Flash-Next-W4A16-AutoRound` **`2,036 / 2,343 (86.90%)`** across all 8 official full-set `xhigh` benchmarks (exact McNemar **`p = 1.0000`**, 95% CI `[-1.03, +1.12] pp`, `0` truncations); **`2,353 / 2,725 (86.35%)`** vs **`2,349 / 2,725 (86.20%)`** across all paired suites (exact McNemar **`p = 0.8376`**).
 
 ---
 
@@ -63,11 +63,13 @@ Direct comparison between untouched-attention `Intel/Qwen3.8-Flash-Next-W4A16-Au
 | **`MathVision testmini`** (full-stage both!) | `bs=5` (`304/304`) | `285.51 tok/s` / `17.50 ms` / `1.016 J/tok` | **`bs=6` (`304/304`)** | **`418.36 tok/s` / `8.59 ms` / `0.710 J/tok`** | `52.11%` (`2.563`) | **`+46.5%` tok/s**, **`2.04×` lower TPOT**, **`-30.1%` J/tok** |
 | **`IFEval`** | `bs=6` (`491/541`) | `297.26 tok/s` / `17.50 ms` / `0.981 J/tok` | **`bs=8` (`541/541`)** | **`416.62 tok/s` / `16.20 ms` / `0.707 J/tok`** | `49.47%` (`2.484`) | **`+40.2%` tok/s**, **`-27.9%` J/tok** |
 | **`AIME 2025 + 2026`** | `bs=6` (`30/60`) | `232.98 tok/s` / `17.50 ms` / `1.207 J/tok` | **`bs=3` (`60/60`)** | **`275.92 tok/s` / `5.77 ms` / `1.069 J/tok`** | `47.79%` (`2.434`) | **`+18.4%` tok/s at half `bs`**, **`3.03×` lower TPOT** |
-| **`GPQA + LiveCodeBench v6`** | `bs=4` (`175/373`) | `241.12 tok/s` / `17.50 ms` / `1.184 J/tok` | **`bs=3` (`373/373` active)** | **`244.0 tok/s` / `10.38 ms` / `1.199 J/tok`** | `42.84%` (`2.285`) | **`1.69×` lower TPOT** at lower `bs` |
+| **`GPQA + LiveCodeBench v6`** | `bs=4` (`175/373`) | `241.12 tok/s` / `17.50 ms` / `1.184 J/tok` | **`bs=3` (`373/373` active)** | **`244.0 tok/s` / `10.38 ms`§ / `1.199 J/tok`** | `42.84%` (`2.285`) | **`1.69×` lower TPOT** at lower `bs` |
 | **`RealWorldQA`** (identical `bs=8`!) | `bs=8` (`725/765`) | `380.13 tok/s` / `17.50 ms` / `0.778 J/tok` | **`bs=8` (`765/765`)** | **`373.19 tok/s` / `10.71 ms` / `0.795 J/tok`** | `49.19%` (`2.476`) | Equal aggregate tok/s, **`1.63×` lower TPOT** |
 | **`IFBench`** *(high-concurrency crossover)* | `bs=10` (`250/300`) | **`445.74 tok/s`** / `17.75 ms` / **`0.664 J/tok`** | **`bs=5` (`300/300`)** | `363.94 tok/s` / `15.79 ms` / `0.814 J/tok` | `46.92%` (`2.408`) | Shows `>= 8–10` short-prompt batch crossover |
 | **`LongBench-v2`** (`30`) | — | — | **`bs=2` (`30/30`)** | **`167.57 tok/s` / `7.50 ms` / `1.746 J/tok`** | `52.78%` (`2.583`) | `10.5 min` total wall |
 | **`medium` Tier Suites (`236` items)** | — | — | **`bs=6..8`** | **`350.8–498.4 tok/s` / `0.582–0.794 J/tok`** | `69.2%–75.5%` (`3.08–3.27`) | Highest MTP-3 acceptance on concise reasoning |
+
+*§For `GPQA + LiveCodeBench v6`, `244.0 tok/s`, `42.84%` acceptance, and `1.199 J/tok` integrate the full `373/373` active window (`590.2 min`); `TPOT p50 = 10.38 ms` is from the `vLLM` histogram delta of the final `86`-item `LiveCodeBench v6` sub-window.*
 
 > **High-Concurrency Crossover Guidance**: Keep `MTP-3` enabled for `1–6` concurrent interactive/agent streams, long-context `RULER`/`LongBench` queries, and `medium`-effort workloads (`1.7×–3.0×` lower TPOT and `+18%` to `+95%` higher throughput). For `>= 8–10` concurrent short-prompt `xhigh` (`temp=1.0`) offline batch jobs (like `IFBench` at `bs=10`), removing `--speculative-config` frees the 13th MTP draft QSA KV layer (`56.1 → 38.4 KB/tok`) and maximizes batch aggregate throughput (`~445.7 tok/s`).
 
@@ -87,16 +89,16 @@ Direct comparison between untouched-attention `Intel/Qwen3.8-Flash-Next-W4A16-Au
 | `longctx_wt103` `24K–48K` | — | `-0.00463` | `0.0287` | — | — |
 | `longctx_wt103` `48K–80K+` | — | **`+0.00109`** | `0.0301` | — | — |
 
-- **570K Multi-Session CPU KV Eviction & 16/16 Agent Gate**: `40,608`-token session evicted by `570,920` filler tokens and recalled `40,000` cached tokens (`98.45%` hit, `1,274 MB` H2D DMA in `0.73 s`, exact 512-token greedy match, `16/16` multi-turn agent & multimodal gates passed).
+- **570K Multi-Session CPU KV Eviction & 16/16 Agent Gate**: `40,608`-token session evicted by `570,920` filler tokens and recalled `40,000` cached tokens (`98.45%` hit, `1,274 MB` H2D DMA in `0.73 s`, exact greedy continuation match under `max_tokens=512`, `16/16` multi-turn agent & multimodal gates passed).
 
 ### 2. `xhigh` Full-Dataset & Long-Context Benchmarks (`128K` Full Window, `0` Truncations)
 
 - **Pooled 8 Official Full-Set Benchmarks (`2,343` items)**: **`2,037 / 2,343 (86.94%)`** vs untouched-attention `Intel` AutoRound **`2,036 / 2,343 (86.90%)`** (`+0.04 pp`, `both_ok=1,954`, `intel_only=82`, `ours_only=83`, exact McNemar **`p = 1.0000`**, 95% CI `[-1.03, +1.12] pp`, `0 / 2,343` truncations).
-- **Grand Total Across All Paired Suites (`2,725` items)**: **`2,353 / 2,725 (86.35%)`** vs **`2,349 / 2,725 (86.20%)`** (`+0.15 pp`, exact McNemar **`p = 0.8380`**, 95% CI `[-0.90, +1.19] pp`).
+- **Grand Total Across All Paired Suites (`2,725` items)**: **`2,353 / 2,725 (86.35%)`** vs **`2,349 / 2,725 (86.20%)`** (`+0.15 pp`, exact McNemar **`p = 0.8376`**, 95% CI `[-0.91, +1.20] pp`).
 
 | Benchmark (`N`) | `Qwen3.8-Flash-Next` Official BF16 Card* | Untouched-Attention `Intel` W4A16 (`128K`) | **This Checkpoint (`128K` + `MTP-3`)** | McNemar `p` | Median Output Tokens (Ours vs Intel) |
 |---|---:|---:|---:|---:|---:|
-| `IFBench` (`300`, strict / loose) | **81.3%** (loose) | `223 / 300` (74.33%) / `244 / 300` (81.33%) | **`222 / 300` (74.00%) / `244 / 300` (81.33%)** | `1.0000` | `4,810` vs `5,113` (`0.971×` total) |
+| `IFBench` (`300`, strict / loose) | **81.3%** | `223 / 300` (74.33%) / `244 / 300` (81.33%) | **`222 / 300` (74.00%) / `244 / 300` (81.33%)** | `1.0000` | `4,810` vs `5,113` (`0.971×` total) |
 | `GPQA Diamond` (`198`) | **91.7%** | `181 / 198` (91.41%) | **`182 / 198` (91.92%)** | `1.0000` | `7,376` vs `6,483` (`1.125×` total) |
 | `LiveCodeBench v6` (`175`) | **91.9%** | `155 / 175` (88.57%) | **`157 / 175` (89.71%)** | `0.7266` | `20,242` vs `20,454` (`0.984×` total) |
 | `RealWorldQA` (`765`) | **88.5%** | `661 / 765` (86.41%) | **`663 / 765` (86.67%)** | `0.8877` | `770` vs `765` (`1.221×` total‡) |
@@ -109,7 +111,7 @@ Direct comparison between untouched-attention `Intel/Qwen3.8-Flash-Next-W4A16-Au
 | `RULER 32K/64K/112K` (`36`, strict) | — | `32 / 36` (88.89%) | **`33 / 36` (91.67%)** (`32K 12/12`, `64K 12/12`, `112K 9/12`) | `1.0000` | `7,835` vs `8,826` (mean) |
 | `Video MP4 Temporal` (`4`) | — | `3 / 4` (75.00%) | **`3 / 4` (75.00%)** | `1.0000` | `612` vs `303` (mean) |
 
-*\*Official BF16 figures are taken verbatim from [`Qwen/Qwen3.8-Flash-Next`](https://huggingface.co/Qwen/Qwen3.8-Flash-Next) README tables (`—` = not published on that card). Note that Qwen's internal harness, prompt templates, and image preprocessing differ slightly from stock `EvalScope` (`max_pixels=4194304`), explaining the small gap between official BF16 and both W4A16 runs on `LiveCodeBench v6` and `RealWorldQA`. Paired quantization fidelity is measured strictly against untouched-attention `Intel/Qwen3.8-Flash-Next-W4A16-AutoRound` under identical `EvalScope` settings.*
+*\*Official BF16 figures are taken verbatim from [`Qwen/Qwen3.8-Flash-Next`](https://huggingface.co/Qwen/Qwen3.8-Flash-Next) README tables (`—` = not published on that card; `IFBench` is listed as `81.3` without specifying strict vs loose). Note that Qwen's internal harness, prompt templates, and image preprocessing differ slightly from stock `EvalScope` (`max_pixels=4194304`), explaining the small gap between official BF16 and both W4A16 runs on `LiveCodeBench v6` and `RealWorldQA`. Paired quantization fidelity is measured strictly against untouched-attention `Intel/Qwen3.8-Flash-Next-W4A16-AutoRound` under identical `EvalScope` settings.*
 *†Official `Qwen/Qwen3.8-Flash-Next` reports `90.6%` (without Code Interpreter; `95.7%` with CI) on the full `MathVision` set with Qwen's corrected ground-truth annotations; our paired evaluation runs the standard `MathVision testmini` (`304`-item) split without CI.*
 *‡On `RealWorldQA`, median output lengths match (`770` vs `765` tokens); `92.6%` (`+342K / +370K` tokens) of the total output difference comes from the top-20 longest tail items out of 765, with 0 truncations.*
 
@@ -199,6 +201,6 @@ When `tools` are passed with `tool_choice="auto"`, `vLLM v0.35.0`'s `--tool-call
 
 ## Provenance, Integrity & License
 
-- Integrity checksums for all 20 release files: [`SHA256SUMS`](SHA256SUMS) | Provenance & calibration SHA-256: [`DERIVATION.txt`](DERIVATION.txt).
+- Integrity checksums for all 22 release files: [`SHA256SUMS`](SHA256SUMS) | Provenance & calibration SHA-256: [`DERIVATION.txt`](DERIVATION.txt).
 - **Upstream Models**: [`Qwen/Qwen3.8-Flash-Next`](https://huggingface.co/Qwen/Qwen3.8-Flash-Next) (Qwen Community License 1.0) and [`Intel/Qwen3.8-Flash-Next-W4A16-AutoRound`](https://huggingface.co/Intel/Qwen3.8-Flash-Next-W4A16-AutoRound).
 - **License**: Model weights and metadata inherit the **Qwen Community License 1.0** ([`LICENSE`](LICENSE)). Quantization, deployment, and evaluation code in the companion repository is released under **Apache-2.0**.

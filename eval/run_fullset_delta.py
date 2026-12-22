@@ -42,7 +42,7 @@ def seed_cache_from_tier2(
                 shutil.copy2(p, target)
 
 
-def remote_g001_snapshot(out_json: Path) -> None:
+def remote_host_snapshot(out_json: Path) -> None:
     gpu_host = os.environ.get("QWEN38_GPU_HOST", "")
     remote_script = os.environ.get("QWEN38_REMOTE_TELEMETRY_PY", "")
     if not gpu_host or not remote_script:
@@ -60,7 +60,7 @@ def remote_g001_snapshot(out_json: Path) -> None:
         )
         out_json.write_bytes(raw)
     except (subprocess.SubprocessError, OSError) as exc:
-        print(f"[warn] remote_g001_snapshot failed: {exc}", flush=True)
+        print(f"[warn] remote_host_snapshot failed: {exc}", flush=True)
 
 
 def local_diff_snapshots(
@@ -68,7 +68,7 @@ def local_diff_snapshots(
 ) -> dict[str, Any]:
     if not (s0_path.exists() and s1_path.exists()):
         return {}
-    from g001_fine_telemetry import diff_snapshots
+    from fine_telemetry import diff_snapshots
 
     s0 = json.loads(s0_path.read_text(encoding="utf-8"))
     s1 = json.loads(s1_path.read_text(encoding="utf-8"))
@@ -110,7 +110,7 @@ def run_cached_full_benchmark(
         }
     for stale_rerun in (work_dir / "reviews").rglob("*.rerun-*"):
         stale_rerun.unlink(missing_ok=True)
-    remote_g001_snapshot(snap0)
+    remote_host_snapshot(snap0)
     t0 = time.time()
     m_before = fetch_vllm_metrics(base_url)
     cfg = TaskConfig(
@@ -145,7 +145,7 @@ def run_cached_full_benchmark(
     run_task(task_cfg=cfg)
     dt = time.time() - t0
     m_after = fetch_vllm_metrics(base_url)
-    remote_g001_snapshot(snap1)
+    remote_host_snapshot(snap1)
     fine_diff = local_diff_snapshots(snap0, snap1, diff_out)
     spec_delta = diff_spec_metrics(m_before, m_after)
     gen_tok = spec_delta["generation_tokens_delta"]

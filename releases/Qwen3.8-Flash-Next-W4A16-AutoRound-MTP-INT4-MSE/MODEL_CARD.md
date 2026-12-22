@@ -31,7 +31,7 @@ tags:
 - **Saves 3.47 GiB GPU VRAM (4.86 GiB → 1.39 GiB)**: Quantizes **only** the 512 routed experts (`1,536` tensors, 96.5% of the MTP sidecar) in `model_extra_tensors.safetensors` to GPTQ-Marlin symmetric W4A16 (`group_size=128`). All 48 main model layers and all non-expert MTP layers (attention, norms, gates, shared expert, embeddings, hyper-connection mixers) remain untouched.
 - **100% Mathematically Lossless Output Distribution**: Because speculative decoding verifies every drafted token against the unchanged target model, quantizing only the MTP draft experts **never degrades output quality**.
 - **Full BF16 MTP-3 Acceptance Parity via 25-Point `[-8, +7]` MSE Clipping**: Prior community W4A16 MTP deltas (such as naive `absmax / 7.0` RTN) suffer from weight outliers in the 512 MTP experts, dropping MTP-3 acceptance rate by **-6.5 percentage points** (`53.7% → 47.2%`). Our per-group **25-point full-range `[-8, +7]` MSE clipping** cuts weight NRMSE by **14.1%** (`+1.33 dB` SNR across all 2.52B MTP expert weights) and **fully recovers BF16 MTP-3 acceptance (`54.0%`, `2.62 tok/step`)**.
-- **Unlocks Zero-Offload MTP-3 on Single 80 GB GPUs (A100 / H100) & Larger KV on 96 GB GPUs (H20)**: On a single NVIDIA A100 80GB PCIe (`vLLM v0.35.0`), the 4.86 GiB BF16 MTP sidecar cannot boot at 0 offload even at 32K context; this 1.39 GiB delta runs **0-offload lossless 64K context + MTP-3**, lifting real coding decode from **79.6 → 140.4–160.5 tok/s** and `sharegpt_c16` TPOT from **52.1 ms → 10.9 ms**.
+- **Unlocks Zero-Offload MTP-3 on Single 80 GB GPUs (A100 / H100) & Larger KV on 96 GB GPUs (H20)**: On a single NVIDIA A100 80GB PCIe (`vLLM v0.35.0`), the 4.86 GiB BF16 MTP sidecar cannot boot at 0 offload even at 32K context; this 1.39 GiB delta runs **0-offload lossless 64K context + MTP-3**, lifting real coding decode from **79.6 → 140.4–160.5 tok/s** and `sharegpt_c16` TPOT from **54.4 ms → 10.9 ms**.
 - **Drop-In Native `vLLM` Marlin Support**: Runs natively on stock `vLLM` (`MarlinExperts [w=int4, a=none]`) with zero engine patches required.
 
 ---
@@ -135,7 +135,7 @@ vllm serve /models/qwen38-w4a16-mtpmse \
 
 > **Tip for 96 GB Hopper GPUs (H20 / H100)**: You can keep `--max-model-len 262144` (or `131072`) and optionally add `--kv-cache-dtype fp8` + multimodal inputs; saving 3.47 GiB VRAM directly adds ~250K–300K extra GPU KV tokens on 96 GB cards.
 >
-> **Need 128K full multimodal + 32-bit `GatedDeltaNet` state + 4-bit `MTP-3` on a single 80 GB GPU (A100 / H800)?** See our companion release [`Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4`](../Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4/MODEL_CARD.md), which adds activation-calibrated `W8A16` hybrid attention (`-2.43 GiB` extra VRAM) with verified zero degradation across 2,725 paired items (`p = 0.8380`).
+> **Need 128K full multimodal + 32-bit `GatedDeltaNet` state + 4-bit `MTP-3` on a single 80 GB GPU (A100 / H800)?** See our companion release `Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4`, which adds activation-calibrated `W8A16` hybrid attention (`-2.43 GiB` extra VRAM) with verified zero degradation across 2,725 paired items (`p = 0.8376`).
 
 ---
 

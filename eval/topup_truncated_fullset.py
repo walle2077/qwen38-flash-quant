@@ -18,7 +18,7 @@ import httpx
 from evalscope import TaskConfig, run_task
 from evalscope.constants import EvalType
 from probe_ruler_stateful import eval_dataset
-from run_fullset_delta import local_diff_snapshots, remote_g001_snapshot
+from run_fullset_delta import local_diff_snapshots, remote_host_snapshot
 from run_tier2_pass import (
     OFFICIAL_THINKING_SAMPLING,
     diff_spec_metrics,
@@ -459,7 +459,7 @@ def main() -> None:
         snap0 = dst_stage / "telemetry_topup_t0.json"
         snap1 = dst_stage / "telemetry_topup_t1.json"
         delta_diff_out = dst_stage / "telemetry_topup_delta.json"
-        remote_g001_snapshot(snap0)
+        remote_host_snapshot(snap0)
         t0 = time.time()
         m_before = fetch_vllm_metrics(args.base_url)
 
@@ -531,7 +531,7 @@ def main() -> None:
         run_task(task_cfg=cfg)
         dt = time.time() - t0
         m_after = fetch_vllm_metrics(args.base_url)
-        remote_g001_snapshot(snap1)
+        remote_host_snapshot(snap1)
         fine_delta = local_diff_snapshots(snap0, snap1, delta_diff_out)
         spec_delta = diff_spec_metrics(m_before, m_after)
 

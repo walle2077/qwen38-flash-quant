@@ -18,7 +18,7 @@ import httpx
 from evalscope import TaskConfig, run_task
 from evalscope.constants import EvalType
 from probe_ruler_stateful import eval_dataset
-from run_fullset_delta import local_diff_snapshots, remote_g001_snapshot
+from run_fullset_delta import local_diff_snapshots, remote_host_snapshot
 from run_tier2_pass import (
     OFFICIAL_THINKING_SAMPLING,
     diff_spec_metrics,
@@ -119,7 +119,7 @@ def capture_telemetry_snapshot(
             timeout=25.0,
         )
     else:
-        remote_g001_snapshot(out_json)
+        remote_host_snapshot(out_json)
 
 
 def run_evalscope_stage(
