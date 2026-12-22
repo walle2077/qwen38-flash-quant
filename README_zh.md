@@ -24,7 +24,7 @@
 | 适用主机内存 | 51.2B N-gram 嵌入表加载方式 | 嵌入表 + 主机 KV | 容器内存 | GPU KV 词元 | `bs=1` (`tok/s`) | `bs=8` (`tok/s`) | `80K` 困惑度 (`Δ`) | `306` 题准确率§ | McNemar `p` |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
 | **≥ 262 GiB**（推荐 320–384） | 默认 16 位常驻内存（`cpu_offload`） | `95.4 + 128 GiB` | `266.6 GiB` | `135,971` | `136.5` | `349.5` | `3.5101`（基线） | `84.31%` | 基线 |
-| **192–256 GiB** | 本地导出 `FP8`（信噪比 `31.56 dB`） | `47.7 + 64 GiB` | **`170.2 GiB`** | `139,646` | **`150.0`** | **`367.4`** | **`3.5117`**（`+0.04%`） | `82.03%` | `0.3105` |
+| **≥ 192 GiB**（提速 / 扩主机 KV） | 本地导出 `FP8`（信噪比 `31.56 dB`） | `47.7 + 64 GiB` | **`170.2 GiB`** | `139,646` | **`150.0`** | **`367.4`** | **`3.5117`**（`+0.04%`） | `82.03%` | `0.3105` |
 | **128 GiB**（无高速 NVMe） | 本地导出 `NVFP4`（信噪比 `21.30 dB`） | `26.8 + 32 GiB` | **`93.5 GiB`** | `140,871` | `145.1` | `365.8` | `3.5262`（`+0.46%`） | `83.66%` | `0.8450` |
 | **64–96 GiB** + NVMe | 16 位留存固态盘（`disk_offload` + `lazy`） | `95.4 SSD + 32 GiB` | **`40.9 GiB`** | **`143,321`** | `131.7`¶ | `340.1`¶ | `3.5101`（`0.00%`） | `84.31%` | 权重未改 |
 
@@ -99,7 +99,7 @@ uv run --locked python src/qwen38_quant/assemble_overlay.py --download --preset 
   --base-dir /models/qwen38-base --delta-dir /models/qwen38-delta \
   --output-dir /models/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4
 
-# 2. 可选：将 N-gram 嵌入表文件（model-00016-of-00017.safetensors）转换为 FP8（47.68 GiB，约 2 分钟）或 NVFP4（26.82 GiB，约 4 分钟）
+# 2. 可选：将 N-gram 嵌入表文件（model-00016-of-00017.safetensors）转为 FP8（47.68 GiB，约 2 分钟；适用 ≥ 192 GiB 内存，提速并腾出约 48 GiB 给主机 KV）或 NVFP4（26.82 GiB，约 4 分钟；适用 128 GiB 且无高速 NVMe 主机）
 uv run --locked --extra quant python src/qwen38_quant/quantize_ngram_ple.py \
   --source-dir /models/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4 --output-dir /models/ple-fp8 --format fp8 --patch-overlay-dir /models/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4
 

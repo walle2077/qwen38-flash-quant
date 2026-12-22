@@ -5,7 +5,7 @@
 #      export QWEN38_ENGRAM_CONFIG='{"disk_offload":true}' QWEN38_LOAD_STRATEGY=lazy QWEN38_KV_OFFLOAD_GB=32 QWEN38_SHM_SIZE=48g QWEN38_MEM_LIMIT=96g
 #   2) Converted NVFP4 N-gram embedding table (`model-00016-of-00017.safetensors`, 26.82 GiB, ~93.5 GiB container RAM, fits 128 GiB RAM hosts):
 #      export QWEN38_KV_OFFLOAD_GB=32 QWEN38_SHM_SIZE=48g QWEN38_MEM_LIMIT=120g
-#   3) Converted FP8 N-gram embedding table (`model-00016-of-00017.safetensors`, 47.68 GiB, ~170.2 GiB container RAM with 64 GiB KV, fits 192-256 GiB RAM hosts):
+#   3) Converted FP8 N-gram embedding table (`model-00016-of-00017.safetensors`, 47.68 GiB, ~170.2 GiB container RAM with 64 GiB KV; fits >=192 GiB RAM hosts and also frees ~48 GiB for larger host KV on >=256 GiB hosts):
 #      export QWEN38_KV_OFFLOAD_GB=64 QWEN38_SHM_SIZE=80g QWEN38_MEM_LIMIT=180g
 # Note: Build QWEN38_MODEL_DIR with hardlinks/copies (`tools/assemble_overlay.py`, no external symlinks), and set unique
 # container_name / QWEN38_HOST_PORT if running multiple templates concurrently.

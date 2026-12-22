@@ -41,7 +41,7 @@ Measured under identical serving conditions (`1 × NVIDIA A100 80GB PCIe`, stock
 | Host RAM Tier | 51.2B N-gram Table Mode | Table + Host KV | Container RAM | GPU KV Tokens | `bs=1` (`tok/s`) | `bs=8` (`tok/s`) | `80K` PPL (`Δ`) | `306`-Item Acc§ | McNemar `p` |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
 | **≥ 262 GiB** (320–384 rec.) | Default BF16 (`cpu_offload`) | `95.4 + 128 GiB` | `266.6 GiB` | `135,971` | `136.5` | `349.5` | `3.5101` (base) | `84.31%` | baseline |
-| **192–256 GiB** | Local `FP8` (`tools/quantize_ngram_ple.py`) | `47.7 + 64 GiB` | **`170.2 GiB`** | `139,646` | **`150.0`** | **`367.4`** | **`3.5117`** (`+0.04%`) | `82.03%` | `0.3105` |
+| **≥ 192 GiB** (faster / larger KV) | Local `FP8` (`tools/quantize_ngram_ple.py`) | `47.7 + 64 GiB` | **`170.2 GiB`** | `139,646` | **`150.0`** | **`367.4`** | **`3.5117`** (`+0.04%`) | `82.03%` | `0.3105` |
 | **128 GiB** (no fast NVMe) | Local `NVFP4` (`tools/quantize_ngram_ple.py`) | `26.8 + 32 GiB` | **`93.5 GiB`** | `140,871` | `145.1` | `365.8` | `3.5262` (`+0.46%`) | `83.66%` | `0.8450` |
 | **64–96 GiB** + NVMe | BF16 on SSD (`disk_offload` + `lazy`) | `95.4 SSD + 32 GiB` | **`40.9 GiB`** | **`143,321`** | `131.7`¶ | `340.1`¶ | `3.5101` (`0.00%`) | `84.31%` | identical |
 
@@ -113,7 +113,7 @@ hf download "${QWEN38_GDN8_DELTA_REPO:-nh567/Qwen3.8-Flash-Next-W4A16-GDN8Calib-
 (cd "$DELTA" && sha256sum -c SHA256SUMS)
 python3 "$DELTA/tools/assemble_overlay.py" --download --preset gdn8calib-mtpw4 --base-dir "$BASE" --delta-dir "$DELTA" --output-dir "$MODEL"
 
-# 2. Optional for 128-256 GiB RAM hosts without fast NVMe: convert N-gram embedding file to FP8 (47.68 GiB) or NVFP4 (26.82 GiB)
+# 2. Optional: convert N-gram embedding file to FP8 (47.68 GiB, ~2 min; for >=192 GiB hosts to boost throughput & free ~48 GiB for host KV) or NVFP4 (26.82 GiB, ~4 min; for 128 GiB hosts without fast NVMe)
 # python3 "$DELTA/tools/quantize_ngram_ple.py" --source-dir "$MODEL" --output-dir /models/ple-fp8 --format fp8 --patch-overlay-dir "$MODEL"
 
 # 3. Serve via Docker Compose (for 41 GiB NVMe disk_offload, export QWEN38_ENGRAM_CONFIG='{"disk_offload":true}' QWEN38_LOAD_STRATEGY=lazy QWEN38_KV_OFFLOAD_GB=32 QWEN38_SHM_SIZE=48g QWEN38_MEM_LIMIT=96g)

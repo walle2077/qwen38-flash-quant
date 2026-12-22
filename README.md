@@ -24,7 +24,7 @@ File `model-00016-of-00017.safetensors` stores the `51.20B` Layer-2 N-gram `per_
 | Host RAM Tier | 51.2B N-gram Table Mode | Table + Host KV | Container RAM | GPU KV Tokens | `bs=1` (`tok/s`) | `bs=8` (`tok/s`) | `80K` PPL (`Δ`) | `306`-Item Acc§ | McNemar `p` |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
 | **≥ 262 GiB** (320–384 rec.) | Default BF16 (`cpu_offload`) | `95.4 + 128 GiB` | `266.6 GiB` | `135,971` | `136.5` | `349.5` | `3.5101` (base) | `84.31%` | baseline |
-| **192–256 GiB** | Local `FP8` (`31.56 dB` SNR) | `47.7 + 64 GiB` | **`170.2 GiB`** | `139,646` | **`150.0`** | **`367.4`** | **`3.5117`** (`+0.04%`) | `82.03%` | `0.3105` |
+| **≥ 192 GiB** (faster / larger KV) | Local `FP8` (`31.56 dB` SNR) | `47.7 + 64 GiB` | **`170.2 GiB`** | `139,646` | **`150.0`** | **`367.4`** | **`3.5117`** (`+0.04%`) | `82.03%` | `0.3105` |
 | **128 GiB** (no fast NVMe) | Local `NVFP4` (`21.30 dB` SNR) | `26.8 + 32 GiB` | **`93.5 GiB`** | `140,871` | `145.1` | `365.8` | `3.5262` (`+0.46%`) | `83.66%` | `0.8450` |
 | **64–96 GiB** + NVMe | BF16 on SSD (`disk_offload` + `lazy`) | `95.4 SSD + 32 GiB` | **`40.9 GiB`** | **`143,321`** | `131.7`¶ | `340.1`¶ | `3.5101` (`0.00%`) | `84.31%` | identical |
 
@@ -99,7 +99,7 @@ uv run --locked python src/qwen38_quant/assemble_overlay.py --download --preset 
   --base-dir /models/qwen38-base --delta-dir /models/qwen38-delta \
   --output-dir /models/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4
 
-# 2. Optional: convert N-gram table (model-00016-of-00017.safetensors) to FP8 (47.68 GiB, ~2 min) or NVFP4 (26.82 GiB, ~4 min)
+# 2. Optional: convert N-gram table to FP8 (47.68 GiB, ~2 min; for >=192 GiB hosts to boost throughput & free ~48 GiB for host KV) or NVFP4 (26.82 GiB, ~4 min; for 128 GiB hosts without fast NVMe)
 uv run --locked --extra quant python src/qwen38_quant/quantize_ngram_ple.py \
   --source-dir /models/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4 --output-dir /models/ple-fp8 --format fp8 --patch-overlay-dir /models/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4
 
