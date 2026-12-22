@@ -13,8 +13,6 @@ from pathlib import Path
 from typing import Any
 
 import httpx
-from evalscope import TaskConfig, run_task
-from evalscope.constants import EvalType
 from run_tier2_pass import (
     OFFICIAL_THINKING_SAMPLING,
     diff_spec_metrics,
@@ -89,6 +87,9 @@ def run_cached_full_benchmark(
     batch_size: int,
     max_tokens: int,
 ) -> dict[str, Any]:
+    from evalscope import TaskConfig, run_task
+    from evalscope.constants import EvalType
+
     work_dir.mkdir(parents=True, exist_ok=True)
     snap0 = work_dir / "telemetry_t0.json"
     snap1 = work_dir / "telemetry_t1.json"

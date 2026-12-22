@@ -15,8 +15,6 @@ from pathlib import Path
 from typing import Any
 
 import httpx
-from evalscope import TaskConfig, run_task
-from evalscope.constants import EvalType
 from probe_ruler_stateful import eval_dataset
 from run_fullset_delta import local_diff_snapshots, remote_host_snapshot
 from run_tier2_pass import (
@@ -43,6 +41,14 @@ BFCL_DATASET_ARGS: dict[str, Any] = {
 
 
 OFFLINE_ARROW_MAP: dict[tuple[str, str], str] = {
+    (
+        "evalscope/aime26",
+        "test",
+    ): "evalscope_aime26-7289c1d8c783b6430e64a70de92eb1fd",
+    (
+        "allenai/IFBench_test",
+        "train",
+    ): "allenai_IFBench_test-9546961cd36b6677d333b99d7d162d11",
     (
         "AI-ModelScope/gpqa_diamond",
         "train",
@@ -135,6 +141,9 @@ def run_evalscope_stage(
     limit: int | None = None,
     local_telemetry_script: Path | None = None,
 ) -> dict[str, Any]:
+    from evalscope import TaskConfig, run_task
+    from evalscope.constants import EvalType
+
     work_dir.mkdir(parents=True, exist_ok=True)
     snap0 = work_dir / "telemetry_t0.json"
     snap1 = work_dir / "telemetry_t1.json"

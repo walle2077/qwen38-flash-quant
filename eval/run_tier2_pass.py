@@ -14,8 +14,6 @@ from pathlib import Path
 from typing import Any
 
 import httpx
-from evalscope import TaskConfig, run_task
-from evalscope.constants import EvalType, HubType
 
 OFFICIAL_THINKING_SAMPLING: dict[str, Any] = {
     "temperature": 1.0,
@@ -265,38 +263,53 @@ def score_video_answer(expected: str, content: str) -> int:
 def run_video_probe(
     base_url: str, video_manifest: list[dict[str, Any]], out_jsonl: Path
 ) -> dict[str, Any]:
-    client = httpx.Client(base_url=base_url.rstrip("/"), timeout=1800.0)
+    client = httpx.Client(
+        base_url=base_url.rstrip("/"),
+        timeout=1800.0,
+        limits=httpx.Limits(max_keepalive_connections=0, max_connections=8),
+    )
     model_id = client.get("/models").json()["data"][0]["id"]
     rows: list[dict[str, Any]] = []
     hits = 0
     for item in video_manifest:
         b64 = base64.b64encode(Path(item["mp4_path"]).read_bytes()).decode("ascii")
         t0 = time.time()
-        resp = client.post(
-            "/chat/completions",
-            json={
-                "model": model_id,
-                "messages": [
-                    {
-                        "role": "user",
-                        "content": [
+        resp: httpx.Response | None = None
+        for attempt in range(3):
+            try:
+                resp = client.post(
+                    "/chat/completions",
+                    json={
+                        "model": model_id,
+                        "messages": [
                             {
-                                "type": "video_url",
-                                "video_url": {"url": f"data:video/mp4;base64,{b64}"},
-                            },
-                            {"type": "text", "text": item["question"]},
+                                "role": "user",
+                                "content": [
+                                    {
+                                        "type": "video_url",
+                                        "video_url": {
+                                            "url": f"data:video/mp4;base64,{b64}"
+                                        },
+                                    },
+                                    {"type": "text", "text": item["question"]},
+                                ],
+                            }
                         ],
-                    }
-                ],
-                **OFFICIAL_THINKING_SAMPLING,
-                "reasoning_effort": "xhigh",
-                "chat_template_kwargs": {
-                    "enable_thinking": True,
-                    "reasoning_effort": "xhigh",
-                },
-            },
-        )
-        resp.raise_for_status()
+                        **OFFICIAL_THINKING_SAMPLING,
+                        "reasoning_effort": "xhigh",
+                        "chat_template_kwargs": {
+                            "enable_thinking": True,
+                            "reasoning_effort": "xhigh",
+                        },
+                    },
+                )
+                resp.raise_for_status()
+                break
+            except httpx.TransportError:
+                if attempt == 2:
+                    raise
+                time.sleep(2.0 * (attempt + 1))
+        assert resp is not None
         dt = time.time() - t0
         payload = resp.json()
         msg = payload["choices"][0]["message"]
@@ -340,8 +353,13 @@ def run_evalscope_group(
     limit: int | None,
     batch_size: int,
     max_tokens: int,
-    dataset_hub: str = HubType.MODELSCOPE,
+    dataset_hub: str | None = None,
 ) -> dict[str, Any]:
+    from evalscope import TaskConfig, run_task
+    from evalscope.constants import EvalType, HubType
+
+    if dataset_hub is None:
+        dataset_hub = HubType.MODELSCOPE
     t0 = time.time()
     m_before = fetch_vllm_metrics(base_url)
     cfg = TaskConfig(

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import glob
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -123,6 +124,9 @@ def load_evalscope_subdir(subdir: Path) -> dict[str, dict[str, dict[str, Any]]]:
                     "review_file": str(r_file),
                     "prompt_preview": full_user_prompt[:1200],
                     "full_user_prompt": full_user_prompt[:8000],
+                    "prompt_sha256": hashlib.sha256(
+                        full_user_prompt.encode("utf-8")
+                    ).hexdigest(),
                     "output_tokens": u_info.get("output_tokens", 0),
                     "reasoning_tokens": u_info.get("reasoning_tokens", 0),
                 }
@@ -162,6 +166,13 @@ def compare_item_maps(
     for k in common_keys:
         bi = base_items[k]
         ci = cand_items[k]
+        b_sha = bi.get("prompt_sha256")
+        c_sha = ci.get("prompt_sha256")
+        if b_sha and c_sha and b_sha != c_sha:
+            raise ValueError(
+                f"Mismatched user prompt in `{label}` ({effort}) idx={k}: "
+                f"base_sha={b_sha[:12]} vs cand_sha={c_sha[:12]}"
+            )
         bs = float(bi["score"])
         cs = float(ci["score"])
         base_sum += bs

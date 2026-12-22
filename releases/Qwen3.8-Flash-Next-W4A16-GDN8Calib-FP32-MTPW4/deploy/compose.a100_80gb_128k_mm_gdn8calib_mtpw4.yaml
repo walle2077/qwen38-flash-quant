@@ -1,6 +1,13 @@
 # Single NVIDIA A100 / H800 80GB — 128K Multimodal + 32-bit GDN State + 4-bit MTP-3
-# Host RAM requirement: >= 262 GiB active (95.4 GiB CPU PLE + 128 GiB host CPU KV; recommend 320-384 GiB system RAM).
-# Note: Build QWEN38_MODEL_DIR with hardlinks/copies (not external symlinks outside the mount), and set unique
+# Default host RAM preset (BF16 PLE in pinned RAM + 128 GiB host CPU KV): >= 262 GiB active (320-384 GiB recommended).
+# Low-RAM presets (override env vars before `docker compose up --no-start`):
+#   1) Local NVMe disk offload (~41 GiB container RAM, bit-identical weights):
+#      export QWEN38_ENGRAM_CONFIG='{"disk_offload":true}' QWEN38_LOAD_STRATEGY=lazy QWEN38_KV_OFFLOAD_GB=32 QWEN38_SHM_SIZE=48g QWEN38_MEM_LIMIT=96g
+#   2) Converted NVFP4 N-gram embedding table (`model-00016-of-00017.safetensors`, 26.82 GiB, ~93.5 GiB container RAM, fits 128 GiB RAM hosts):
+#      export QWEN38_KV_OFFLOAD_GB=32 QWEN38_SHM_SIZE=48g QWEN38_MEM_LIMIT=120g
+#   3) Converted FP8 N-gram embedding table (`model-00016-of-00017.safetensors`, 47.68 GiB, ~170.2 GiB container RAM with 64 GiB KV, fits 192-256 GiB RAM hosts):
+#      export QWEN38_KV_OFFLOAD_GB=64 QWEN38_SHM_SIZE=80g QWEN38_MEM_LIMIT=180g
+# Note: Build QWEN38_MODEL_DIR with hardlinks/copies (`tools/assemble_overlay.py`, no external symlinks), and set unique
 # container_name / QWEN38_HOST_PORT if running multiple templates concurrently.
 # Boot sequence (bind local NUMA RAM before EngineCore faults pages):
 #   export QWEN38_MODEL_DIR=/models/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4
@@ -27,9 +34,9 @@ services:
       TRANSFORMERS_OFFLINE: "1"
     volumes:
       - "${QWEN38_MODEL_DIR:?set QWEN38_MODEL_DIR to Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4}:/models/qwen38:ro"
-    shm_size: 160g
-    mem_limit: 340g
-    memswap_limit: 340g
+    shm_size: "${QWEN38_SHM_SIZE:-160g}"
+    mem_limit: "${QWEN38_MEM_LIMIT:-340g}"
+    memswap_limit: "${QWEN38_MEM_LIMIT:-340g}"
     ulimits:
       memlock:
         soft: -1
@@ -71,7 +78,7 @@ services:
       - --compilation-config
       - '{"max_prefill_cudagraph_capture_tokens":64,"max_decode_cudagraph_capture_requests":8}'
       - --engram-config
-      - '{"cpu_offload":true,"dp_shared_memory":false,"use_thp":true}'
+      - '${QWEN38_ENGRAM_CONFIG:-{"cpu_offload":true,"dp_shared_memory":false,"use_thp":true}}'
       - --speculative-config
       - '{"method":"mtp","num_speculative_tokens":3,"index_share_for_mtp_iteration":true}'
       - --max-model-len
@@ -84,12 +91,12 @@ services:
       - --kv-offloading-backend
       - native
       - --kv-offloading-size
-      - "128"
+      - "${QWEN38_KV_OFFLOAD_GB:-128}"
       - --reasoning-parser
       - qwen3
       - --enable-auto-tool-choice
       - --tool-call-parser
       - qwen3_coder
       - --safetensors-load-strategy
-      - prefetch
+      - "${QWEN38_LOAD_STRATEGY:-prefetch}"
       - --enable-prompt-tokens-details

@@ -259,8 +259,24 @@ def _assistant_msg_with_reasoning(msg: dict[str, Any]) -> dict[str, Any]:
 def run_multi_turn_agent_episodes(
     base_url: str, model_id: str, video_mp4_path: Path, effort: str
 ) -> dict[str, Any]:
-    client = httpx.Client(base_url=base_url.rstrip("/"), timeout=300.0)
+    client = httpx.Client(
+        base_url=base_url.rstrip("/"),
+        timeout=300.0,
+        limits=httpx.Limits(max_keepalive_connections=0, max_connections=16),
+    )
     results: list[dict[str, Any]] = []
+
+    def _post_with_retry(url_path: str, payload: dict[str, Any]) -> httpx.Response:
+        for attempt in range(3):
+            try:
+                resp = client.post(url_path, json=payload)
+                resp.raise_for_status()
+                return resp
+            except httpx.TransportError:
+                if attempt == 2:
+                    raise
+                time.sleep(2.0 * (attempt + 1))
+        raise RuntimeError("unreachable")
 
     def chat_call(
         messages: list[dict[str, Any]],
@@ -284,58 +300,64 @@ def run_multi_turn_agent_episodes(
             body["tools"] = tools
             body["tool_choice"] = "auto"
         if not stream:
-            r = client.post("/chat/completions", json=body)
-            r.raise_for_status()
+            r = _post_with_retry("/chat/completions", body)
             ch0 = r.json()["choices"][0]
             msg0 = dict(ch0["message"])
             msg0["_finish_reason"] = ch0.get("finish_reason")
             return msg0
 
         # Reconstruct streamed SSE response including reasoning, tool_calls deltas, finish_reason & [DONE]
-        content_parts: list[str] = []
-        reason_parts: list[str] = []
-        tc_acc: dict[int, dict[str, Any]] = {}
-        saw_done = False
-        last_finish: str | None = None
-        with client.stream("POST", "/chat/completions", json=body) as resp:
-            resp.raise_for_status()
-            for line in resp.iter_lines():
-                if not line or not line.startswith("data: "):
-                    continue
-                data_s = line[6:].strip()
-                if data_s == "[DONE]":
-                    saw_done = True
-                    break
-                chunk = json.loads(data_s)
-                choices = chunk.get("choices") or []
-                if not choices:
-                    continue
-                if choices[0].get("finish_reason"):
-                    last_finish = choices[0]["finish_reason"]
-                delta = choices[0].get("delta") or {}
-                if delta.get("content"):
-                    content_parts.append(delta["content"])
-                if delta.get("reasoning") or delta.get("reasoning_content"):
-                    reason_parts.append(
-                        delta.get("reasoning") or delta.get("reasoning_content")
-                    )
-                for tc in delta.get("tool_calls") or []:
-                    idx = int(tc.get("index", 0))
-                    slot = tc_acc.setdefault(
-                        idx,
-                        {
-                            "id": tc.get("id") or "",
-                            "type": "function",
-                            "function": {"name": "", "arguments": ""},
-                        },
-                    )
-                    if tc.get("id"):
-                        slot["id"] = tc["id"]
-                    fn = tc.get("function") or {}
-                    if fn.get("name"):
-                        slot["function"]["name"] += fn["name"]
-                    if fn.get("arguments"):
-                        slot["function"]["arguments"] += fn["arguments"]
+        for attempt in range(3):
+            content_parts: list[str] = []
+            reason_parts: list[str] = []
+            tc_acc: dict[int, dict[str, Any]] = {}
+            saw_done = False
+            last_finish: str | None = None
+            try:
+                with client.stream("POST", "/chat/completions", json=body) as resp:
+                    resp.raise_for_status()
+                    for line in resp.iter_lines():
+                        if not line or not line.startswith("data: "):
+                            continue
+                        data_s = line[6:].strip()
+                        if data_s == "[DONE]":
+                            saw_done = True
+                            break
+                        chunk = json.loads(data_s)
+                        choices = chunk.get("choices") or []
+                        if not choices:
+                            continue
+                        if choices[0].get("finish_reason"):
+                            last_finish = choices[0]["finish_reason"]
+                        delta = choices[0].get("delta") or {}
+                        if delta.get("content"):
+                            content_parts.append(delta["content"])
+                        if delta.get("reasoning") or delta.get("reasoning_content"):
+                            reason_parts.append(
+                                delta.get("reasoning") or delta.get("reasoning_content")
+                            )
+                        for tc in delta.get("tool_calls") or []:
+                            idx = int(tc.get("index", 0))
+                            slot = tc_acc.setdefault(
+                                idx,
+                                {
+                                    "id": tc.get("id") or "",
+                                    "type": "function",
+                                    "function": {"name": "", "arguments": ""},
+                                },
+                            )
+                            if tc.get("id"):
+                                slot["id"] = tc["id"]
+                            fn = tc.get("function") or {}
+                            if fn.get("name"):
+                                slot["function"]["name"] += fn["name"]
+                            if fn.get("arguments"):
+                                slot["function"]["arguments"] += fn["arguments"]
+                break
+            except httpx.TransportError:
+                if attempt == 2:
+                    raise
+                time.sleep(2.0 * (attempt + 1))
         msg_out: dict[str, Any] = {
             "role": "assistant",
             "content": "".join(content_parts),
@@ -786,9 +808,9 @@ def run_multi_turn_agent_episodes(
                 expected_vid_seq = re.sub(r"[^0-9A-Z]", "", str(vm["expected"]).upper())
                 break
     b64_vid = base64.b64encode(video_mp4_path.read_bytes()).decode("ascii")
-    r_vid = client.post(
+    r_vid = _post_with_retry(
         "/chat/completions",
-        json={
+        {
             "model": model_id,
             "messages": [
                 {
@@ -813,7 +835,6 @@ def run_multi_turn_agent_episodes(
             },
         },
     )
-    r_vid.raise_for_status()
     j_vid = r_vid.json()
     vid_pt = int(j_vid["usage"]["prompt_tokens"])
     mm_raw = (j_vid["usage"].get("prompt_tokens_details") or {}).get(

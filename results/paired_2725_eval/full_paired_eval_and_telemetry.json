@@ -351,7 +351,7 @@
       "cand_avg_out_tok": 4904.3
     }
   ],
-  "extended_tier2_suites": [
+  "extended_longctx_and_medium_suites": [
     {
       "suite": "POOLED_BFCL_V4_LIVE_ALL_76_xhigh",
       "effort": "xhigh",
@@ -595,7 +595,7 @@
       }
     }
   },
-  "stage5_unwrapped_1hz_hardware_telemetry": {
+  "unwrapped_1hz_hardware_telemetry": {
     "total_active_hours": 17.02,
     "total_prompt_tokens": 5054636,
     "total_output_tokens": 17458319,

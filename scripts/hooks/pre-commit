@@ -16,6 +16,7 @@ if [ -f "$HOME/workspace/writing-norms/checks/check_staged_writing.py" ]; then
 fi
 
 MAX_BYTES=1048576
+LOCK_MAX_BYTES=2097152
 while IFS= read -r -d '' f; do
   case "$f" in
     *.safetensors|*.pt|*.bin|*.gguf)
@@ -25,8 +26,12 @@ while IFS= read -r -d '' f; do
   esac
   if [ -f "$f" ]; then
     sz=$(wc -c <"$f")
-    if [ "$sz" -gt "$MAX_BYTES" ]; then
-      echo "BLOCKED: staged file exceeds 1 MiB ($sz bytes): $f" >&2
+    limit="$MAX_BYTES"
+    if [ "$f" = "uv.lock" ]; then
+      limit="$LOCK_MAX_BYTES"
+    fi
+    if [ "$sz" -gt "$limit" ]; then
+      echo "BLOCKED: staged file exceeds size limit ($sz > $limit bytes): $f" >&2
       exit 1
     fi
   fi

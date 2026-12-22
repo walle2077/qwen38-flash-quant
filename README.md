@@ -6,18 +6,29 @@
 
 **English** | [简体中文](README_zh.md)
 
-Quantization exporters, Docker Compose configurations, and 2,725-evaluation paired benchmarks for [`Intel/Qwen3.8-Flash-Next-W4A16-AutoRound`](https://huggingface.co/Intel/Qwen3.8-Flash-Next-W4A16-AutoRound) on `vLLM v0.35.0`. Byte-level module breakdown, literature verification, and `vLLM` key-mapping notes are in [`docs/quantization_rationale_and_pitfalls.md`](docs/quantization_rationale_and_pitfalls.md).
+Quantization exporters, selective overlay assembler, Docker Compose templates, and 2,725-evaluation paired benchmarks for [`Intel/Qwen3.8-Flash-Next-W4A16-AutoRound`](https://huggingface.co/Intel/Qwen3.8-Flash-Next-W4A16-AutoRound) on `vLLM v0.35.0`. Module byte breakdown, literature verification, and `vLLM` key-mapping notes are in [`docs/quantization_rationale_and_pitfalls.md`](docs/quantization_rationale_and_pitfalls.md).
 
 ## Released Weight Deltas
 
-On a single 80 GB GPU, loading [`Intel/Qwen3.8-Flash-Next-W4A16-AutoRound`](https://huggingface.co/Intel/Qwen3.8-Flash-Next-W4A16-AutoRound) (`revision 4c67bf686b7f7fd386bae6b07ab59e8ff1d5b897`) with the vision encoder, `128K` context, `float32` `GatedDeltaNet` recurrent state, and the `4.86 GiB` BF16 `MTP-3` draft checkpoint consumes `~74.5 GiB` before KV cache allocation (forcing `>= 5 GiB` PCIe UVA expert offload, which cuts `vllm bench serve` `len8k` `c=8` throughput from `150.8` to `55.7 tok/s`).
-
-Both delta releases below keep the `95.37 GiB` N-gram embedding table in host CPU RAM and assume `--kv-offloading-size 128` (`>= 262 GiB` active host RAM; `320–384 GiB` recommended, or reduce `--kv-offloading-size` proportionally).
+On a single 80 GB GPU (`79.25 GiB` usable CUDA VRAM with ECC enabled), loading [`Intel/Qwen3.8-Flash-Next-W4A16-AutoRound`](https://huggingface.co/Intel/Qwen3.8-Flash-Next-W4A16-AutoRound) (`revision 4c67bf686b7f7fd386bae6b07ab59e8ff1d5b897`) with the vision encoder, `128K` context, `float32` `GatedDeltaNet` recurrent state, and the `4.86 GiB` BF16 `MTP-3` draft weights requires `73.70 GiB` for weights plus `4.35 GiB` runtime overhead and `7.10 GiB` for 128K GPU KV cache (`85.15 GiB` total, overflowing `79.25 GiB` by `+5.90 GiB`). Enabling the minimum `5 GiB` PCIe UVA expert offload cuts `vllm bench serve` `len8k` (`c=8`) throughput from `150.8` to `55.7 tok/s`.
 
 | Target GPU & Serving Condition | Weight Delta Repository | Quantization Scheme Relative to `Intel` W4A16 | GPU Weight Memory |
-|---|---|---|---:|
+|---|---|---|---|
 | **94–96 GB GPU** (`128K` multimodal) or **80 GB GPU** (`64K` text-only) | [`Qwen3.8-Flash-Next-W4A16-AutoRound-MTP-INT4-MSE`](releases/Qwen3.8-Flash-Next-W4A16-AutoRound-MTP-INT4-MSE/README.md) ([HF](https://huggingface.co/nh567/Qwen3.8-Flash-Next-W4A16-AutoRound-MTP-INT4-MSE) · [ModelScope](https://modelscope.cn/models/QoHpKY/Qwen3.8-Flash-Next-W4A16-AutoRound-MTP-INT4-MSE)) | 25-point `[-8, +7]` MSE symmetric `W4A16` (`group_size=128`) on `512` `MTP-3` draft experts; target model weights unchanged | **`-3.47 GiB`** (`model_extra_tensors.safetensors` `4.86 → 1.39 GiB`) |
-| **Single 80 GB GPU** (`128K` multimodal + `float32` GDN state + `MTP-3`) | [`Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4`](releases/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4/README.md) ([HF](https://huggingface.co/nh567/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4) · [ModelScope](https://modelscope.cn/models/QoHpKY/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4)) | Combines the 4-bit `MTP-3` delta with 256-sample activation-calibrated `bfloat16`-scale Cholesky GPTQ `W8A16` (`group_size=128`) across `36` `GatedDeltaNet` + `12` `QSA` layers | **`-5.90 GiB` total** (`67.80 GiB` loaded, `0 GiB` expert offload) |
+| **80 GB GPU** (`128K` multimodal + `float32` GDN state + `MTP-3`) | [`Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4`](releases/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4/README.md) ([HF](https://huggingface.co/nh567/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4) · [ModelScope](https://modelscope.cn/models/QoHpKY/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4)) | Combines the 4-bit `MTP-3` delta with 256-sample activation-calibrated `bfloat16`-scale Cholesky GPTQ `W8A16` (`group_size=128`) across `36` `GatedDeltaNet` + `12` `QSA` layers | **`-5.90 GiB` total** (`67.80 GiB` loaded, `0 GiB` expert offload) |
+
+## Host RAM Configurations for the 51.2B N-gram Embedding Table
+
+File `model-00016-of-00017.safetensors` stores the `51.20B` Layer-2 N-gram `per_layer_embeddings` (PLE) table (`95.37 GiB` in BF16). All 4 configurations below were measured under identical serving conditions (`1 × NVIDIA A100 80GB PCIe`, stock `vLLM v0.35.0`, `GDN8Calib-FP32-MTPW4`, `128K` multimodal + 4-bit `MTP-3` + `float32` GDN state, `0 GiB` expert offload; full JSON in [`results/ngram_ple_and_runtime/ple_and_runtime_summary.json`](results/ngram_ple_and_runtime/ple_and_runtime_summary.json)):
+
+| Host RAM Tier & N-gram Table Mode | N-gram Table (`Host KV`) | Measured Container RAM | GPU KV Tokens | `768`-tok `xhigh` `bs=1` / `bs=8` | `80K` PPL (`191,902` tok, Top-1) | `306`-Item Paired Acc (McNemar `p`)§ |
+|---|---|---|---|---|---|---|
+| **≥ 262 GiB RAM** (320–384 GiB rec.): Default BF16 (`cpu_offload`) | `95.37 GiB` (`128 GiB`) | `266.6 GiB` | `135,971` | `136.5` / `349.5 tok/s` | `3.51009` (baseline) | `258/306` (84.31%, baseline) |
+| **192–256 GiB RAM**: Local `FP8` (`31.56 dB` SNR) | `47.68 GiB` (`64 GiB`) | **`170.2 GiB`** | `139,646` | **`150.0`** / **`367.4 tok/s`** | **`3.51167`** (`+0.045%`, `96.18%`) | `251/306` (82.03%, `p=0.31`) |
+| **128 GiB RAM (no fast NVMe)**: Local `NVFP4` (`21.30 dB` SNR) | `26.82 GiB` (`32 GiB`) | **`93.5 GiB`** | `140,871` | `145.1` / `365.8 tok/s` | `3.52623` (`+0.46%`, `95.31%`) | `256/306` (83.66%, `p=0.84`) |
+| **64–96 GiB RAM + NVMe**: BF16 on SSD (`disk_offload` + `lazy`) | `95.37 GiB` SSD (`32 GiB`) | **`40.9 GiB`** | **`143,321`** | `131.7` / `340.1 tok/s` (evicted cache) | `3.51009` (bit-identical) | `258/306` (84.31%, bit-identical) |
+
+*§Paired `pass@1` across `BFCL v4 Live` (`76`), `IFBench` (`50`), `GPQA Diamond` (`40`), `LiveCodeBench v6` (`40`), and `AIME 2026` (`30`) at `reasoning_effort="medium"` plus `RULER 32K/64K/112K` (`36`), `LongBench-v2 short` (`30`), and `Video MP4 Temporal` (`4`) at `reasoning_effort="xhigh"`.*
 
 ## Paired Accuracy Evaluation (`128K` Context Window, `0` Truncations)
 
@@ -40,47 +51,42 @@ Both delta releases below keep the `95.37 GiB` N-gram embedding table in host CP
 | `Video MP4 Temporal` (`4`) | `xhigh` | — | `3/4` (75.00%) | **`3/4` (75.00%)** | `1.0000` |
 | 5-Suite `medium` Evaluation (`236`)‡ | `medium` | — | `204/236` (86.44%) | **`205/236` (86.86%)** | `1.0000` |
 
-*\*Official BF16 scores are from [`Qwen/Qwen3.8-Flash-Next`](https://huggingface.co/Qwen/Qwen3.8-Flash-Next) (official multi-trial harness; `—` = unpublished on that model card). Both W4A16 columns are single-pass paired runs under identical `EvalScope` settings. †Official `90.6%` is on the full `MathVision` set without Code Interpreter (`95.7%` with Code Interpreter). ‡Comprises `BFCL v4 Live` (`62/76` vs `62/76`), `IFBench` strict (`42/50` vs `41/50`), `GPQA Diamond` (`35/40` vs `37/40`), `LiveCodeBench v6` (`39/40` vs `39/40`), and `AIME 2026` (`27/30` vs `25/30`). Full metrics: [`results/stage5_final/full_paired_eval_and_telemetry.json`](results/stage5_final/full_paired_eval_and_telemetry.json).*
+*\*Official BF16 scores are from [`Qwen/Qwen3.8-Flash-Next`](https://huggingface.co/Qwen/Qwen3.8-Flash-Next) (multi-trial `avg@K`; `—` = unpublished). Both W4A16 columns are single-pass `pass@1` paired runs under identical `EvalScope` settings. †Official `90.6%` is on full `MathVision` without Code Interpreter (`95.7%` with Code Interpreter). ‡Comprises `BFCL v4 Live` (`62/76` vs `62/76`), `IFBench` strict (`42/50` vs `41/50`), `GPQA Diamond` (`35/40` vs `37/40`), `LiveCodeBench` (`39/40` vs `39/40`), and `AIME 2026` (`27/30` vs `25/30`); full metrics in [`results/paired_2725_eval/full_paired_eval_and_telemetry.json`](results/paired_2725_eval/full_paired_eval_and_telemetry.json).*
 
-## Single-A100-80GB Throughput & GPU Energy (`vLLM v0.35.0`)
+## Throughput & GPU Energy Under Identical Serving Conditions
 
-Paired benchmark runs below compare `Intel/Qwen3.8-Flash-Next-W4A16-AutoRound` (`128K` multimodal, no MTP, `0 GiB` offload) against `GDN8Calib-FP32-MTPW4` (`128K` multimodal, 4-bit `MTP-3`, `0 GiB` offload, local NUMA memory binding) on the same NVIDIA A100 80GB PCIe under **`reasoning_effort="xhigh"`**:
+**Measured Hardware & Runtime Config**: `1 × NVIDIA A100-PCIE-80GB` (1 Hz NVML hardware energy), dual-socket Xeon 8358P with local NUMA RAM binding (`95.37 GiB` BF16 N-gram table in pinned host RAM + `128 GiB` host KV cache), stock `vLLM v0.35.0`, `128K` multimodal enabled, `--mamba-ssm-cache-dtype float32`, `0 GiB` expert offload, `reasoning_effort="xhigh"`. Every row reports the same 4 fields (`bs`, output `tok/s`, median `TPOT`, GPU `J/tok`) and uniform relative deltas (`Δ tok/s` / `Δ J/tok`):
 
-| Benchmark (`reasoning_effort="xhigh"`) | `Intel` W4A16 (No MTP, `bs`, items) | **`GDN8Calib-FP32-MTPW4` (4-bit MTP-3, `bs`, items)** | Observed Deployment Difference |
+| Benchmark (`reasoning_effort="xhigh"`) | `Intel` W4A16 (No MTP: `bs` · `tok/s` · `TPOT` · `J/tok`) | **`GDN8Calib-FP32-MTPW4` (4-bit MTP-3: `bs` · `tok/s` · `TPOT` · `J/tok`)** | Relative Delta (`Δ tok/s` / `Δ J/tok`) |
 |---|---|---|---|
-| `RULER` (`32K / 64K / 112K`) | `71.7 tok/s` (`bs=1`, `36/36`, `73.8 min`) | **`140.2 tok/s`** (`bs=1`, `36/36`, `33.5 min`, `2.03 J/tok`) | **`+95.5%` tok/s** at matched `bs=1` |
-| `MathVision testmini` | `285.5 tok/s` / `TPOT 17.5 ms` / `1.02 J/tok` (`bs=5`, `304/304`) | **`418.5 tok/s` / `TPOT 8.59 ms` / `0.710 J/tok`** (`bs=6`, `304/304`) | **`+46.6%` tok/s, `-30.1%` J/tok** |
-| `IFEval` | `297.3 tok/s` / `TPOT 17.5 ms` / `0.98 J/tok` (`bs=6`, `491/541`) | **`416.9 tok/s` / `TPOT 16.2 ms` / `0.707 J/tok`** (`bs=8`, `541/541`) | **`+40.2%` tok/s, `-27.9%` J/tok** |
-| `AIME 2025 + AIME 2026` | `233.0 tok/s` / `TPOT 17.5 ms` / `1.21 J/tok` (`bs=6`, `30/60`) | **`276.0 tok/s` / `TPOT 5.77 ms` / `1.07 J/tok`** (`bs=3`, `60/60`) | **`+18.5%` tok/s** at `bs=3` vs `bs=6` |
-| `GPQA Diamond + LiveCodeBench v6` | `241.1 tok/s` / `TPOT 17.5 ms` / `1.18 J/tok` (`bs=4`, `175/373`) | **`244.0 tok/s` / `TPOT 10.4 ms` / `1.20 J/tok`** (`bs=3`, `373/373`) | **`-40.7%` median TPOT** at `bs=3` |
-| `RealWorldQA` | `380.1 tok/s` / `TPOT 17.5 ms` / `0.78 J/tok` (`bs=8`, `725/765`) | **`373.3 tok/s` / `TPOT 10.7 ms` / `0.795 J/tok`** (`bs=8`, `765/765`) | `-1.8%` tok/s, **`-38.8%` median TPOT** |
-| `IFBench` | **`445.7 tok/s`** / `TPOT 17.8 ms` / **`0.664 J/tok`** (`bs=10`, `250/300`) | `364.0 tok/s` / `TPOT 15.8 ms` / `0.814 J/tok` (`bs=5`, `300/300`) | Disable MTP for `>= 8–10` short-prompt batch |
+| `RULER` (`32K / 64K / 112K`, `36`)¶ | `bs=1` · `71.7 tok/s` · `—` · `—` (`73.8 min`) | **`bs=1` · `140.2 tok/s` · `—` · `2.03 J/tok`** (`33.5 min`) | **`+95.5%` / `—`** |
+| `MathVision testmini` (`304`) | `bs=5` · `285.5` · `17.5 ms` · `1.02 J/tok` | **`bs=6` · `418.5` · `8.59 ms` · `0.710 J/tok`** | **`+46.6%` / `-30.1%`** |
+| `IFEval` (`541`) | `bs=6` · `297.3` · `17.5 ms` · `0.981 J/tok` | **`bs=8` · `416.9` · `16.2 ms` · `0.707 J/tok`** | **`+40.2%` / `-27.9%`** |
+| `AIME 2025 + AIME 2026` (`60`) | `bs=6` · `233.0` · `17.5 ms` · `1.21 J/tok` | **`bs=3` · `276.0` · `5.77 ms` · `1.07 J/tok`** | **`+18.5%` / `-11.5%`** |
+| `GPQA Diamond + LiveCodeBench v6` (`373`) | `bs=4` · `241.1` · `17.5 ms` · `1.18 J/tok` | **`bs=3` · `244.0` · `10.4 ms` · `1.20 J/tok`** | `+1.2%` / `+1.3%` |
+| `RealWorldQA` (`765`) | `bs=8` · `380.1` · `17.5 ms` · `0.778 J/tok` | **`bs=8` · `373.3` · `10.7 ms` · `0.795 J/tok`** | `-1.8%` / `+2.2%` |
+| `IFBench` (`300`, high-batch control) | **`bs=10` · `445.7` · `17.8 ms` · `0.664 J/tok`** | `bs=5` · `364.0` · `15.8 ms` · `0.814 J/tok` | `-18.3%` / `+22.6%` |
 
-- **Fixed-768-Token `xhigh` Concurrency Scaling on `GDN8Calib-FP32-MTPW4`**: `bs=1` reaches `147.01 tok/s` (`TPOT 6.55 ms`, `50.71%` MTP-3 acceptance, `2.12 J/tok`); `bs=4` reaches `305.92 tok/s` (`TPOT 11.26 ms`, `1.03 J/tok`); `bs=8` reaches `355.58 tok/s` (`TPOT 11.67 ms`, `0.872 J/tok`).
-- **Total Hardware Energy Across the 2,725-Evaluation Run (`17.02` active hours, `17,458,319` generated tokens)**: Mean `285.0 tok/s`, `4.997 kWh` GPU (`1.030 J/tok`), `4.050 kWh` dual-socket Xeon CPU package, `1.079 kWh` DRAM.
+*¶The standalone `RULER` client does not emit per-token `TPOT`, and the baseline `RULER` pass predated 1 Hz NVML attachment. Full 2,725-evaluation campaign energy (`17.02` active hours, `17,458,319` generated tokens): mean `285.0 tok/s`, `4.997 kWh` GPU (`1.030 J/tok`), `4.050 kWh` dual-socket Xeon CPU package, `1.079 kWh` DRAM. Disable `--speculative-config` for `>= 8–10` concurrent short-prompt batches; dynamic `num_speculative_tokens_per_batch_size` regressed throughput by `45.9%–56.1%` on 80 GB VRAM, so static `MTP-3` stays default.*
 
 ## Quick Start
 
 ```bash
 uv sync --locked && uv run --locked pytest -q
 
-# Option A: Regenerate 1.39 GiB 4-bit MTP-3 delta from Intel base (~15 s on 1 GPU)
-uv run --locked --extra quant python src/qwen38_quant/quantize_mtp_mse_w4a16.py \
-  --source-dir /models/Qwen3.8-Flash-Next-W4A16-AutoRound \
-  --delta-dir /models/qwen38-mtp-int4-mse-delta \
-  --overlay-dir /models/qwen38-w4a16-mtpmse
+# 1. Selective download (-78.4 GiB saved) + Docker-safe hardlink overlay assembly
+uv run --locked python src/qwen38_quant/assemble_overlay.py --download --preset gdn8calib-mtpw4 \
+  --base-dir /models/qwen38-base --delta-dir /models/qwen38-delta \
+  --output-dir /models/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4
 
-# Option B: Serve assembled 80GB 128K multimodal checkpoint (binds 127.0.0.1:6004; pre-bind local NUMA)
-export QWEN38_MODEL_DIR=/models/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4
-export QWEN38_NUMA_MEM_NODE=1
+# 2. Optional: convert N-gram table (model-00016-of-00017.safetensors) to FP8 (47.68 GiB, ~2 min) or NVFP4 (26.82 GiB, ~4 min)
+uv run --locked --extra quant python src/qwen38_quant/quantize_ngram_ple.py \
+  --source-dir /models/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4 --output-dir /models/ple-fp8 --format fp8 --patch-overlay-dir /models/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4
+
+# 3. Serve 80GB 128K multimodal container (see compose header for 41 GiB NVMe disk_offload / 94 GiB NVFP4 env presets)
+export QWEN38_MODEL_DIR=/models/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4 QWEN38_NUMA_MEM_NODE=1
 docker compose -f deploy/compose.a100_80gb_128k_mm_gdn8calib_mtpw4.yaml up --no-start
-docker update --cpuset-mems "$QWEN38_NUMA_MEM_NODE" qwen38-vllm
-docker start qwen38-vllm
+docker update --cpuset-mems "$QWEN38_NUMA_MEM_NODE" qwen38-vllm && docker start qwen38-vllm
 ```
 
-- **Layout**: `src/qwen38_quant/` (MSE MTP-4 & BF16-scale GPTQ W8 exporters) · `deploy/` (A100 80GB & H20/H100-NVL Compose files) · `eval/` (80K logprob, 570K KV-eviction check, 1Hz telemetry & McNemar scripts) · `releases/` (bilingual model cards, `SHA256SUMS`, uploader) · `results/` (benchmark JSONs).
-- **Deployment Notes**: (1) Assemble overlays with hardlinks (`ln -f`), not external symlinks, and bind NUMA memory before `docker start`; (2) disable `--speculative-config` only for `>= 8–10` concurrent short-prompt offline batch jobs; (3) omit `tools` or pass `tool_choice="none"` on documentation-only turns (`vLLM` [#57541](https://github.com/vllm-project/vllm/issues/57541)).
-
-## License & Contact
-
-Code and scripts: [Apache-2.0](LICENSE). Quantized weight derivatives: [Qwen Community License 1.0](releases/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4/LICENSE). Contact: [hel978961@gmail.com](mailto:hel978961@gmail.com).
+- **Layout & License**: `src/qwen38_quant/` · `deploy/` · `eval/` · `releases/` · `results/`. Code: [Apache-2.0](LICENSE); weight derivatives: [Qwen Community License 1.0](releases/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4/LICENSE). Contact: [hel978961@gmail.com](mailto:hel978961@gmail.com).

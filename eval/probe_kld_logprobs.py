@@ -108,7 +108,11 @@ def collect_logprobs(
     top_k: int = 15,
 ) -> None:
     out_gz_path.parent.mkdir(parents=True, exist_ok=True)
-    client = httpx.Client(base_url=base_url.rstrip("/"), timeout=300.0)
+    client = httpx.Client(
+        base_url=base_url.rstrip("/"),
+        timeout=900.0,
+        limits=httpx.Limits(max_keepalive_connections=0, max_connections=8),
+    )
     models = client.get("/models").json()
     model_id = models["data"][0]["id"]
 
@@ -123,19 +127,28 @@ def collect_logprobs(
     with gzip.open(out_gz_path, "wt", encoding="utf-8", compresslevel=5) as gz:
         for i, doc in enumerate(docs, 1):
             t0 = time.time()
-            resp = client.post(
-                "/completions",
-                json={
-                    "model": model_id,
-                    "prompt": doc["text"],
-                    "max_tokens": 1,
-                    "temperature": 0.0,
-                    "echo": True,
-                    "logprobs": 1,
-                    "prompt_logprobs": top_k,
-                },
-            )
-            resp.raise_for_status()
+            resp: httpx.Response | None = None
+            for attempt in range(3):
+                try:
+                    resp = client.post(
+                        "/completions",
+                        json={
+                            "model": model_id,
+                            "prompt": doc["text"],
+                            "max_tokens": 1,
+                            "temperature": 0.0,
+                            "echo": True,
+                            "logprobs": 1,
+                            "prompt_logprobs": top_k,
+                        },
+                    )
+                    resp.raise_for_status()
+                    break
+                except httpx.TransportError:
+                    if attempt == 2:
+                        raise
+                    time.sleep(2.0 * (attempt + 1))
+            assert resp is not None
             dt = time.time() - t0
             payload = resp.json()
             choice0 = payload["choices"][0]

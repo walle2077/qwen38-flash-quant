@@ -1,14 +1,29 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 from pathlib import Path
 
 import pytest
 from compare_fullset_passes import wilson_95ci_pct
-from compare_tier2_passes import exact_mcnemar_p, paired_diff_95ci
+from compare_tier2_passes import compare_item_maps, exact_mcnemar_p, paired_diff_95ci
 from patrol_qwen38_pipeline import compute_patrol_deltas
+from run_ple_and_runtime_matrix import summarize_stream_timings
 
+from qwen38_quant.assemble_overlay import (
+    PRESETS,
+    assemble_checkpoint_overlay,
+    compute_sha256,
+    verify_assembled_checkpoint,
+)
 from qwen38_quant.inc_config import build_vllm_inc_extra_config, patch_mtp_extra_config
+from qwen38_quant.quantize_ngram_ple import (
+    PLE_EMBED_PREFIX,
+    PLE_SHARD_FILENAME,
+    TensorSpec,
+    build_safetensors_header_bytes,
+    patch_ple_config_and_index,
+)
 from qwen38_quant.rapl_unwrap import (
     INTEL_XEON_DRAM_SINGLE_MAX_UJ,
     INTEL_XEON_PKG_SINGLE_MAX_UJ,
@@ -206,3 +221,289 @@ def test_upload_manifest_validator_rejects_symlinks_and_unlisted_files(
     f_ok.write_bytes(b"tampered\n")
     with pytest.raises(RuntimeError, match="SHA-256 mismatch"):
         mod.verify_staging_manifest(tmp_path)
+
+
+def test_assemble_overlay_hardlinks_and_negative_controls(tmp_path: Path) -> None:
+    base_dir = tmp_path / "base"
+    delta_dir = tmp_path / "delta"
+    ple_dir = tmp_path / "ple_nvfp4"
+    out_dir = tmp_path / "assembled"
+    base_dir.mkdir()
+    delta_dir.mkdir()
+    ple_dir.mkdir()
+
+    # Selective preset patterns for GDN8Calib must exclude overwritten main shards + sidecar
+    gdn_preset = PRESETS["gdn8calib-mtpw4"]
+    assert (
+        "model-00016-of-00017.safetensors" in gdn_preset["base_allow_patterns_with_ple"]
+    )
+    assert (
+        "model-00016-of-00017.safetensors"
+        not in gdn_preset["base_allow_patterns_without_ple"]
+    )
+    assert "model_extra_tensors.safetensors" in gdn_preset["base_ignore_patterns"]
+
+    # Populate minimal base (including a symlinked tokenizer to ensure output resolves to regular hardlink)
+    real_tok = tmp_path / "external_tokenizer.json"
+    real_tok.write_text('{"version":"1.0"}\n', encoding="utf-8")
+    (base_dir / "tokenizer.json").symlink_to(real_tok)
+    (base_dir / "tokenizer_config.json").write_text("{}\n", encoding="utf-8")
+    (base_dir / "chat_template.jinja").write_text("{{ messages }}\n", encoding="utf-8")
+    (base_dir / "model-00016-of-00017.safetensors").write_bytes(b"BASE_PLE_BF16")
+    (base_dir / "model-00017-of-00017.safetensors").write_bytes(b"BASE_SHARD_17")
+    (base_dir / "model-00001-of-00017.safetensors").write_bytes(b"OLD_BASE_SHARD_01")
+
+    # Populate delta
+    (delta_dir / "model-00001-of-00017.safetensors").write_bytes(b"NEW_DELTA_SHARD_01")
+    (delta_dir / "model_extra_tensors.safetensors").write_bytes(b"NEW_MTP_INT4")
+    (delta_dir / "config.json").write_text(
+        json.dumps({"text_config": {"ple_layer_ids": [2]}}) + "\n", encoding="utf-8"
+    )
+    idx_payload = {
+        "weight_map": {
+            "w1": "model-00001-of-00017.safetensors",
+            "w16": "model-00016-of-00017.safetensors",
+            "w17": "model-00017-of-00017.safetensors",
+            "w_mtp": "model_extra_tensors.safetensors",
+        }
+    }
+    (delta_dir / "model.safetensors.index.json").write_text(
+        json.dumps(idx_payload) + "\n", encoding="utf-8"
+    )
+    d_hash = compute_sha256(delta_dir / "model_extra_tensors.safetensors")
+    (delta_dir / "SHA256SUMS").write_text(
+        f"{d_hash}  model_extra_tensors.safetensors\n", encoding="utf-8"
+    )
+
+    summary = assemble_checkpoint_overlay(
+        base_dir=base_dir, delta_dir=delta_dir, output_dir=out_dir
+    )
+    assert summary["referenced_shards"] == 4
+    assert summary["ple_embedding_dtype"] == "bfloat16"
+    assert not (out_dir / "tokenizer.json").is_symlink()
+    assert (
+        out_dir / "model-00001-of-00017.safetensors"
+    ).read_bytes() == b"NEW_DELTA_SHARD_01"
+
+    # Negative control 1: nested directory must be rejected
+    with pytest.raises(ValueError, match="distinct, non-nested"):
+        assemble_checkpoint_overlay(
+            base_dir=base_dir, delta_dir=delta_dir, output_dir=delta_dir / "sub"
+        )
+
+    # Negative control 2: symlink inside assembled output must be rejected by validator
+    (out_dir / "model-00017-of-00017.safetensors").unlink()
+    (out_dir / "model-00017-of-00017.safetensors").symlink_to(
+        base_dir / "model-00017-of-00017.safetensors"
+    )
+    with pytest.raises(RuntimeError, match="is a symlink"):
+        verify_assembled_checkpoint(out_dir)
+
+    # Negative control 3: NVFP4 ple_embedding_dtype without weight_scale_2 in weight_map must fail
+    (ple_dir / "model-00016-of-00017.safetensors").write_bytes(b"NVFP4_PLE_DATA")
+    (ple_dir / "config.json").write_text(
+        json.dumps({"text_config": {"ple_embedding_dtype": "nvfp4"}}) + "\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(RuntimeError, match="weight_scale_2"):
+        assemble_checkpoint_overlay(
+            base_dir=base_dir,
+            delta_dir=delta_dir,
+            ple_dir=ple_dir,
+            output_dir=out_dir,
+        )
+
+
+def test_ple_shard16_metadata_and_streaming_header_invariants() -> None:
+    import struct
+
+    specs = [
+        TensorSpec(f"{PLE_EMBED_PREFIX}.shard_0.weight", "U8", (16, 80)),
+        TensorSpec(f"{PLE_EMBED_PREFIX}.shard_0.weight_scale", "F8_E4M3", (16, 10)),
+        TensorSpec(f"{PLE_EMBED_PREFIX}.weight_scale_2", "F32", (1,)),
+    ]
+    hdr_bytes, offsets = build_safetensors_header_bytes(
+        specs, metadata={"format": "pt"}
+    )
+    (hdr_len,) = struct.unpack("<Q", hdr_bytes[:8])
+    assert hdr_len % 8 == 0
+    assert len(hdr_bytes) == 8 + hdr_len
+    assert offsets == [(0, 1280), (1280, 1440), (1440, 1444)]
+
+    # Negative control: duplicate tensor key in header must raise ValueError
+    with pytest.raises(ValueError, match="Duplicate tensor name"):
+        build_safetensors_header_bytes([specs[0], specs[0]])
+
+    base_cfg = {"text_config": {"ple_layer_ids": [2], "split_ngram_parts": 2}}
+    base_idx = {
+        "metadata": {"total_size": 100_000},
+        "weight_map": {
+            f"{PLE_EMBED_PREFIX}.shard_0.weight": PLE_SHARD_FILENAME,
+            f"{PLE_EMBED_PREFIX}.shard_1.weight": PLE_SHARD_FILENAME,
+        },
+    }
+    cfg_fp8, idx_fp8 = patch_ple_config_and_index(
+        base_cfg,
+        base_idx,
+        ple_format="fp8",
+        num_shards=2,
+        src_shard_bytes=80_000,
+        dst_shard_bytes=40_000,
+    )
+    assert cfg_fp8["text_config"]["ple_embedding_dtype"] == "float8_e4m3fn"
+    assert idx_fp8["metadata"]["total_size"] == 60_000
+    assert (
+        idx_fp8["weight_map"][f"{PLE_EMBED_PREFIX}.weight_scale"] == PLE_SHARD_FILENAME
+    )
+
+    # Re-patching FP8 -> NVFP4 must remove stale FP8 `weight_scale` and add NVFP4 keys cleanly
+    cfg_fp4, idx_fp4 = patch_ple_config_and_index(
+        cfg_fp8,
+        idx_fp8,
+        ple_format="nvfp4",
+        num_shards=2,
+        src_shard_bytes=40_000,
+        dst_shard_bytes=22_500,
+    )
+    assert cfg_fp4["text_config"]["ple_embedding_dtype"] == "nvfp4"
+    assert f"{PLE_EMBED_PREFIX}.weight_scale" not in idx_fp4["weight_map"]
+    assert (
+        idx_fp4["weight_map"][f"{PLE_EMBED_PREFIX}.weight_scale_2"]
+        == PLE_SHARD_FILENAME
+    )
+    assert (
+        idx_fp4["weight_map"][f"{PLE_EMBED_PREFIX}.shard_1.weight_scale"]
+        == PLE_SHARD_FILENAME
+    )
+
+    # Negative control: unknown format must fail
+    with pytest.raises(ValueError, match="Unsupported ple_format"):
+        patch_ple_config_and_index(base_cfg, base_idx, ple_format="int2", num_shards=2)
+
+
+def test_summarize_stream_timings_positive_and_negative_controls() -> None:
+    recs = [
+        {"comp_tokens": 200, "elapsed_s": 2.0, "ttft_s": 0.12, "tpot_s": 0.008},
+        {"comp_tokens": 200, "elapsed_s": 2.0, "ttft_s": 0.16, "tpot_s": 0.010},
+    ]
+    out = summarize_stream_timings(recs, wall_s=2.0)
+    assert out["total_comp_tokens"] == 400
+    assert out["aggregate_gen_tok_per_s"] == 200.0
+    assert out["median_ttft_ms"] == 140.0
+    assert out["median_tpot_ms"] == 9.0
+
+    with pytest.raises(ValueError, match="wall_s must be positive"):
+        summarize_stream_timings(recs, wall_s=0.0)
+    with pytest.raises(ValueError, match="records must not be empty"):
+        summarize_stream_timings([], wall_s=1.0)
+
+
+def test_compare_item_maps_enforces_prompt_sha256_parity() -> None:
+    base = {"0": {"index": "0", "score": 1.0, "prompt_sha256": "aaa111"}}
+    cand_ok = {"0": {"index": "0", "score": 1.0, "prompt_sha256": "aaa111"}}
+    summary, disc = compare_item_maps("lcb_v6", "medium", base, cand_ok)
+    assert summary["n"] == 1 and not disc
+
+    # Negative control: same index `0` from a different dataset split must fail loudly
+    cand_bad = {"0": {"index": "0", "score": 1.0, "prompt_sha256": "bbb222"}}
+    with pytest.raises(ValueError, match="Mismatched user prompt"):
+        compare_item_maps("lcb_v6", "medium", base, cand_bad)
+
+
+FORBIDDEN_PUBLIC_DOC_PATTERNS = [
+    r"第\s*\d+\s*号",
+    r"`?0001[67]`?\s*分片",
+    r"[Ss]hard\s*`?0001[67]`?(?!-of-00017)",
+    r"[Ss]hards\s*`?00016`?",
+    r"stage[0-9]",
+    r"阶段\s*\d",
+    r"显存账本",
+    r"基座",
+    r"本方案",
+    r"词头",
+    r"视觉塔",
+    r"冷盘",
+    r"快盘",
+    r"实占",
+    r"键值池",
+    r"草稿头",
+    r"隐藏态",
+    r"循环态",
+    r"FP32\s*态",
+    r"32\s*位态",
+    r"满配",
+    r"满血",
+    r"原版",
+    r"正式版",
+    r"国内|国外|海外|境内|境外",
+]
+
+
+def _validate_markdown_doc(text: str, rel_name: str) -> None:
+    import re
+
+    for pat in FORBIDDEN_PUBLIC_DOC_PATTERNS:
+        m = re.search(pat, text)
+        if m:
+            raise ValueError(
+                f"Forbidden internal/compressed wording {m.group(0)!r} ({pat}) in {rel_name}"
+            )
+    lines = text.splitlines()
+    idx = 0
+    while idx < len(lines):
+        if lines[idx].lstrip().startswith("|"):
+            block: list[str] = []
+            while idx < len(lines) and lines[idx].lstrip().startswith("|"):
+                block.append(lines[idx].strip())
+                idx += 1
+            if len(block) >= 2:
+                col_counts = [
+                    re.sub(r"`[^`]*`", "", row).strip("|").count("|") + 1
+                    for row in block
+                ]
+                if len(set(col_counts)) != 1:
+                    raise ValueError(
+                        f"Inconsistent markdown table columns {col_counts} in {rel_name}"
+                    )
+        else:
+            idx += 1
+
+
+def test_public_docs_free_of_internal_nicknames_and_uniform_tables() -> None:
+    repo_root = Path(__file__).resolve().parents[1]
+    md_paths = [
+        repo_root / "AGENTS.md",
+        repo_root / "README.md",
+        repo_root / "README_zh.md",
+        repo_root / "docs/quantization_rationale_and_pitfalls.md",
+        repo_root
+        / "releases/Qwen3.8-Flash-Next-W4A16-AutoRound-MTP-INT4-MSE/README.md",
+        repo_root
+        / "releases/Qwen3.8-Flash-Next-W4A16-AutoRound-MTP-INT4-MSE/README_zh.md",
+        repo_root / "releases/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4/README.md",
+        repo_root
+        / "releases/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4/README_zh.md",
+    ]
+    for p in md_paths:
+        _validate_markdown_doc(
+            p.read_text(encoding="utf-8"), str(p.relative_to(repo_root))
+        )
+
+    # Negative controls: internal shard nickname, colloquialism, or ragged table must fail
+    with pytest.raises(ValueError, match="第 16 号"):
+        _validate_markdown_doc("将第 16 号词表转换为 FP8", "neg_shard.md")
+    with pytest.raises(ValueError, match="显存账本"):
+        _validate_markdown_doc("## 80GB 显存账本", "neg_metaphor.md")
+    with pytest.raises(ValueError, match="Inconsistent markdown table columns"):
+        _validate_markdown_doc("| A | B |\n|---|---|\n| 1 | 2 | 3 |", "neg_table.md")
+
+
+def test_precommit_hook_size_limit_allows_uv_lock_and_blocks_large_other_files() -> (
+    None
+):
+    hook_path = Path(__file__).resolve().parents[1] / "scripts/hooks/pre-commit"
+    hook_text = hook_path.read_text(encoding="utf-8")
+    assert "MAX_BYTES=1048576" in hook_text
+    assert "LOCK_MAX_BYTES=2097152" in hook_text
+    assert 'if [ "$f" = "uv.lock" ]; then' in hook_text
+    assert "*.safetensors|*.pt|*.bin|*.gguf" in hook_text

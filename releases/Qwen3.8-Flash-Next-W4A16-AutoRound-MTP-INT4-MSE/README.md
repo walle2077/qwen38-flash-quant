@@ -26,7 +26,7 @@ tags:
 
 **English** | [简体中文](README_zh.md) · **Code & Scripts**: [GitHub (`walle2077/qwen38-flash-quant`)](https://github.com/walle2077/qwen38-flash-quant) · **Mirrors**: [HuggingFace](https://huggingface.co/nh567/Qwen3.8-Flash-Next-W4A16-AutoRound-MTP-INT4-MSE) · [ModelScope](https://modelscope.cn/models/QoHpKY/Qwen3.8-Flash-Next-W4A16-AutoRound-MTP-INT4-MSE)
 
-> **Delta overlay**: Requires [`Intel/Qwen3.8-Flash-Next-W4A16-AutoRound`](https://huggingface.co/Intel/Qwen3.8-Flash-Next-W4A16-AutoRound) (`revision 4c67bf686b7f7fd386bae6b07ab59e8ff1d5b897`). Replaces `model_extra_tensors.safetensors` (`4.86 → 1.39 GiB`, **`-3.47 GiB` VRAM**) plus 3 JSON metadata files while keeping all 48 target model layers (`16` numbered upstream shards) unchanged. With CPU N-gram embedding offload (`95.37 GiB`) + `128 GiB` host CPU KV cache offload, provision `>= 262 GiB` active host RAM (`320–384 GiB` recommended, or reduce `--kv-offloading-size` proportionally).
+> **Delta overlay**: Requires [`Intel/Qwen3.8-Flash-Next-W4A16-AutoRound`](https://huggingface.co/Intel/Qwen3.8-Flash-Next-W4A16-AutoRound) (`revision 4c67bf686b7f7fd386bae6b07ab59e8ff1d5b897`). Replaces `model_extra_tensors.safetensors` (`4.86 → 1.39 GiB`, **`-3.47 GiB` VRAM**) plus 3 JSON metadata files while keeping all 48 target model layers (`16` numbered upstream shards) unchanged. Supports `>= 262 GiB` host RAM (default BF16 CPU N-gram offload + `128 GiB` host KV) as well as `41–170 GiB` low-RAM modes via NVMe `--engram-config '{"disk_offload":true}' --safetensors-load-strategy lazy` or `tools/quantize_ngram_ple.py` (`FP8` `47.68 GiB` / `NVFP4` `26.82 GiB`).
 
 ## Overview
 
@@ -66,12 +66,8 @@ hf download Intel/Qwen3.8-Flash-Next-W4A16-AutoRound --revision 4c67bf686b7f7fd3
 hf download "${QWEN38_MTP_DELTA_REPO:-nh567/Qwen3.8-Flash-Next-W4A16-AutoRound-MTP-INT4-MSE}" --local-dir "$DELTA"
 (cd "$DELTA" && sha256sum -c SHA256SUMS)
 
-# 2. Assemble Docker-safe hardlink overlay (zero extra disk on same filesystem)
-rm -rf "$MODEL" && mkdir -p "$MODEL"
-for f in "$BASE"/*; do [ -f "$f" ] && (ln -f "$f" "$MODEL/$(basename "$f")" 2>/dev/null || cp -p "$f" "$MODEL/$(basename "$f")"); done
-for name in model_extra_tensors.safetensors config.json quantization_config.json model.safetensors.index.json; do
-  rm -f "$MODEL/$name" && (ln -f "$DELTA/$name" "$MODEL/$name" 2>/dev/null || cp -p "$DELTA/$name" "$MODEL/$name")
-done
+# 2. Assemble Docker-safe hardlink overlay (or add `--download` above to skip upstream model_extra_tensors.safetensors)
+python3 "$DELTA/tools/assemble_overlay.py" --preset mtp-int4-mse --base-dir "$BASE" --delta-dir "$DELTA" --output-dir "$MODEL"
 
 # 3. Serve on single 80 GB GPU (64K text-only; omit --language-model-only on 94-96 GB GPUs for 128K multimodal)
 numactl --cpunodebind=1 --membind=1 \
