@@ -149,7 +149,7 @@ hf download Intel/Qwen3.8-Flash-Next-W4A16-AutoRound \
   --revision 4c67bf686b7f7fd386bae6b07ab59e8ff1d5b897 \
   --local-dir "$BASE"
 
-hf download "${QWEN38_GDN8_DELTA_REPO:?set HuggingFace repo ID}" \
+hf download "${QWEN38_GDN8_DELTA_REPO:-nh567/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4}" \
   --local-dir "$DELTA"
 
 (cd "$DELTA" && sha256sum -c SHA256SUMS)
@@ -158,7 +158,7 @@ hf download "${QWEN38_GDN8_DELTA_REPO:?set HuggingFace repo ID}" \
 **From ModelScope:**
 ```bash
 modelscope download --model Intel/Qwen3.8-Flash-Next-W4A16-AutoRound --local_dir /models/qwen38-base
-modelscope download --model "${QWEN38_GDN8_DELTA_MS_REPO:?set ModelScope repo ID}" --local_dir /models/qwen38-gdn8calib-delta
+modelscope download --model "${QWEN38_GDN8_DELTA_MS_REPO:-QoHpKY/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4}" --local_dir /models/qwen38-gdn8calib-delta
 (cd /models/qwen38-gdn8calib-delta && sha256sum -c SHA256SUMS)
 ```
 

@@ -24,13 +24,13 @@ tags:
 
 # Qwen3.8-Flash-Next-W4A16-AutoRound — MSE-Clipped INT4 MTP Experts Delta (1.39 GiB)
 
-> **Delta overlay only / 仅含增量补丁（`1.39 GiB`）**：This repository is **NOT** a standalone full checkpoint. It provides the quantized MTP sidecar (`model_extra_tensors.safetensors`) plus updated metadata (`config.json`, `quantization_config.json`, `model.safetensors.index.json`) to overlay on top of [`Intel/Qwen3.8-Flash-Next-W4A16-AutoRound`](https://huggingface.co/Intel/Qwen3.8-Flash-Next-W4A16-AutoRound) (`revision 4c67bf686b7f7fd386bae6b07ab59e8ff1d5b897`).
+> **Delta overlay only (`1.39 GiB`)**: This repository is **NOT** a standalone full checkpoint. It provides the quantized MTP sidecar (`model_extra_tensors.safetensors`) plus updated metadata (`config.json`, `quantization_config.json`, `model.safetensors.index.json`) to overlay on top of [`Intel/Qwen3.8-Flash-Next-W4A16-AutoRound`](https://huggingface.co/Intel/Qwen3.8-Flash-Next-W4A16-AutoRound) (`revision 4c67bf686b7f7fd386bae6b07ab59e8ff1d5b897`).
 >
 > **Host System RAM Prerequisite**: With `--engram-config '{"cpu_offload":true,"use_thp":true}'` (`95.37 GiB` CPU-resident N-gram embeddings) and `--kv-offloading-size 128` (`128 GiB` host CPU KV cache), active host memory reaches `~262 GiB` (`320–384 GiB` system RAM recommended; reduce `--kv-offloading-size` proportionally on hosts with less RAM).
 
 ---
 
-## Highlights / 核心亮点
+## Highlights
 
 - **Saves 3.47 GiB GPU VRAM (Sidecar `4.86 GiB → 1.39 GiB`)**: Quantizes **only** the `512` routed experts (`1,536` tensors, `4.69 GiB → 1.22 GiB`) inside `model_extra_tensors.safetensors` to GPTQ-Marlin symmetric `W4A16` (`group_size=128`), leaving `~173 MiB` of non-expert MTP tensors/headers and all `48` main model layers (`16` numbered upstream shards `00001`, `00003`–`00017`) completely untouched.
 - **Unchanged Target Model Weights**: Because speculative decoding verifies every drafted token against the unmodified target model via rejection sampling (Leviathan et al., ICML 2023, `arXiv:2211.17192`, Appendix A.1), quantizing only the MTP draft experts preserves the target sampling distribution in theory (subject to standard floating-point and batching numerics in `vLLM v0.35.0`).
@@ -40,7 +40,7 @@ tags:
 
 ---
 
-## Why Per-Group MSE Clipping Beats Naive RTN / 为什么用 25 点 MSE 裁剪替代朴素 RTN
+## Why Per-Group MSE Clipping Beats Naive RTN
 
 In [`Intel/Qwen3.8-Flash-Next-W4A16-AutoRound`](https://huggingface.co/Intel/Qwen3.8-Flash-Next-W4A16-AutoRound), `.*mtp.*` was placed in `ignore_layers`, leaving the 512 MTP routed experts in BF16 (`4.69 GiB` expert payload inside the `4.86 GiB` sidecar). MoE expert weights contain heavy per-group outliers: setting `scale = amax(|w|) / 7.0` wastes quantization resolution across the bulk of the distribution and ignores the `-8` code in signed 4-bit integers.
 
@@ -75,7 +75,7 @@ Per-position MTP-3 acceptance on coding tasks: **`p0 = 72.0%`, `p1 = 51.5%`, `p2
 
 ---
 
-## Quick Start / 快速使用
+## Quick Start
 
 ### Step 1: Download Pinned Base Checkpoint & Verify This Delta
 
@@ -88,16 +88,16 @@ hf download Intel/Qwen3.8-Flash-Next-W4A16-AutoRound \
   --revision 4c67bf686b7f7fd386bae6b07ab59e8ff1d5b897 \
   --local-dir "$BASE"
 
-hf download "${QWEN38_MTP_DELTA_REPO:?set HuggingFace repo ID}" \
+hf download "${QWEN38_MTP_DELTA_REPO:-nh567/Qwen3.8-Flash-Next-W4A16-AutoRound-MTP-INT4-MSE}" \
   --local-dir "$DELTA"
 
 (cd "$DELTA" && sha256sum -c SHA256SUMS)
 ```
 
-**From ModelScope / 从魔搭社区下载：**
+**From ModelScope:**
 ```bash
 modelscope download --model Intel/Qwen3.8-Flash-Next-W4A16-AutoRound --local_dir /models/qwen38-base
-modelscope download --model "${QWEN38_MTP_DELTA_MS_REPO:?set ModelScope repo ID}" --local_dir /models/qwen38-mtp-int4-mse-delta
+modelscope download --model "${QWEN38_MTP_DELTA_MS_REPO:-QoHpKY/Qwen3.8-Flash-Next-W4A16-AutoRound-MTP-INT4-MSE}" --local_dir /models/qwen38-mtp-int4-mse-delta
 (cd /models/qwen38-mtp-int4-mse-delta && sha256sum -c SHA256SUMS)
 ```
 
@@ -152,7 +152,7 @@ vllm serve /models/qwen38-w4a16-mtpmse \
 
 ---
 
-## Reproducibility / 从零复现
+## Reproducibility
 
 Regenerate `model_extra_tensors.safetensors` and JSON metadata from `Intel/Qwen3.8-Flash-Next-W4A16-AutoRound` (`source_sidecar_sha256 = e9e4786a8ef584c9cb112b0a2ce7063cb72db8e002694888d2a36d440edad83d`):
 
@@ -167,7 +167,7 @@ Integrity hashes are listed in [`SHA256SUMS`](SHA256SUMS) and provenance in [`DE
 
 ---
 
-## Credits & License / 致谢与许可
+## Credits & License
 
 - **Upstream Base Model**: [`Qwen/Qwen3.8-Flash-Next`](https://huggingface.co/Qwen/Qwen3.8-Flash-Next) (Qwen Community License 1.0)
 - **W4A16 AutoRound Checkpoint**: [`Intel/Qwen3.8-Flash-Next-W4A16-AutoRound`](https://huggingface.co/Intel/Qwen3.8-Flash-Next-W4A16-AutoRound) (`revision 4c67bf686b7f7fd386bae6b07ab59e8ff1d5b897`)
