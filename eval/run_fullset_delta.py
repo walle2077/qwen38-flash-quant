@@ -174,7 +174,7 @@ def main() -> None:
     parser.add_argument(
         "--tag", type=str, required=True, help="intel_lossless or attn8_mtpw4"
     )
-    parser.add_argument("--base-url", type=str, default="http://172.28.0.1:6004/v1")
+    parser.add_argument("--base-url", type=str, default="http://127.0.0.1:8000/v1")
     parser.add_argument("--root-dir", type=Path, required=True)
     parser.add_argument("--include-mathvision-3040", action="store_true")
     args = parser.parse_args()

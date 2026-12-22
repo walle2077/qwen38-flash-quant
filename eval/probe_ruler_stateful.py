@@ -443,7 +443,7 @@ def main() -> None:
     p_eval = sub.add_parser("eval")
     p_eval.add_argument("--dataset", type=Path, required=True)
     p_eval.add_argument("--out", type=Path, required=True)
-    p_eval.add_argument("--base-url", type=str, default="http://172.28.0.1:6004/v1")
+    p_eval.add_argument("--base-url", type=str, default="http://127.0.0.1:8000/v1")
     p_eval.add_argument(
         "--effort", type=str, choices=["xhigh", "medium", "low"], default="xhigh"
     )

@@ -422,7 +422,7 @@ def main() -> None:
     p_col = sub.add_parser("collect")
     p_col.add_argument("--corpus", type=Path, required=True)
     p_col.add_argument("--out", type=Path, required=True)
-    p_col.add_argument("--base-url", type=str, default="http://172.28.0.1:6004/v1")
+    p_col.add_argument("--base-url", type=str, default="http://127.0.0.1:8000/v1")
     p_col.add_argument("--top-k", type=int, default=15)
 
     p_cmp = sub.add_parser("compare")

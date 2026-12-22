@@ -235,7 +235,7 @@ def run_evalscope_stage(
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--tag", type=str, default="v2_gdn8calib_fp32state")
-    parser.add_argument("--base-url", type=str, default="http://172.28.0.1:6004/v1")
+    parser.add_argument("--base-url", type=str, default="http://127.0.0.1:8000/v1")
     parser.add_argument("--root-dir", type=Path, required=True)
     parser.add_argument(
         "--expected-model",

@@ -878,7 +878,7 @@ def run_multi_turn_agent_episodes(
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--base-url", type=str, default="http://172.28.0.1:6004/v1")
+    parser.add_argument("--base-url", type=str, default="http://127.0.0.1:8000/v1")
     parser.add_argument("--video-mp4", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--expected-model", type=str, default="")

@@ -1,5 +1,5 @@
 {
-  "base_url": "http://172.28.0.1:6004/v1",
+  "base_url": "http://127.0.0.1:8000/v1",
   "model_id": "Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4",
   "hybrid_cache_eviction_gate": {
     "session_a_prompt_tokens": 40608,

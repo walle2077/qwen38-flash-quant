@@ -1,0 +1,21 @@
+Source model: Intel/Qwen3.8-Flash-Next-W4A16-AutoRound
+Derived checkpoint: Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4
+Delta artifacts: 14 modified W8A16 shards (model-00001 and model-00003..00015 of 00017), model_extra_tensors.safetensors (MSE INT4 MTP-3), config.json, quantization_config.json, model.safetensors.index.json
+
+Summary of changes vs Intel/Qwen3.8-Flash-Next-W4A16-AutoRound:
+1. MTP-3 routed experts (model_extra_tensors.safetensors, 512 experts / 1,536 tensors):
+   - Symmetric W4A16 g128 via per-group 25-point full-range [-8, +7] MSE clipping (4.69 -> 1.22 GiB, -3.47 GiB VRAM).
+   - Source sidecar SHA256: e9e4786a8ef584c9cb112b0a2ce7063cb72db8e002694888d2a36d440edad83d
+   - Derived sidecar SHA256: 6b184cb3ae569fe1a4fac91e3cc7f19ea87c125e26724e92674f3c822e933f96
+2. 48-layer hybrid attention projections (156 matrices across 14 modified shards):
+   - 36 GatedDeltaNet layers: in_proj_qkv, in_proj_z, out_proj (108 matrices).
+   - 12 Qwen Sparse Attention (QSA) layers: q_proj, k_proj, v_proj, o_proj (48 matrices).
+   - Symmetric W8A16 g128 via activation-calibrated Cholesky GPTQ (within-group static activation ordering, desc_act=False) with native bfloat16-snapped scales and AutoGPTQ/Marlin qzeros=0x7f7f7f7f (4.98 -> 2.55 GiB, -2.43 GiB VRAM).
+   - Mean held-out dev output SNR: 50.423 dB (min 42.549 dB across all 156 matrices).
+3. Calibration provenance (zero evaluation overlap):
+   - 256 train-split multimodal calibration samples (SHA256: 387a88d64a1bffef9f1d85e02bea0535ccf547b4fc8d977c0981eb24a81448a5) and 32 held-out dev samples (SHA256: a080febdaebddb39c7cd2ff4bf5acafdaf9c00116ff86f423578738575679b8c).
+   - Sources: NeelNanda/pile-10k (train), HuggingFaceH4/ultrachat_200k (train_sft), openai/gsm8k (train), NousResearch/hermes-function-calling-v1, detection-datasets/coco (train), HuggingFaceM4/ChartQA (train), derek-thomas/ScienceQA (train, image!=None).
+   - 13 overlapping candidates dropped via 13-gram / SHA-256 / perceptual image hash decontamination against all evaluation benchmarks.
+4. Untouched in 16-bit / 32-bit:
+   - embed_tokens, lm_head, visual.* encoder, hyper_connection*, shared_expert, mlp.gate, QSA indexer, GatedDeltaNet in_proj_a/in_proj_b/A_log/dt_bias/conv1d, MTP non-expert layers, and all norms remain in 16-bit/FP32.
+   - Serve with `--mamba-ssm-cache-dtype float32` on stock vLLM v0.35.0.

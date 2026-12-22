@@ -3,10 +3,26 @@ name = "qwen38-flash-quant"
 version = "0.1.0"
 description = "Lossless 4-bit MTP-3 and calibrated 8-bit hybrid attention quantization, deployment, and evaluation tools for Qwen3.8-Flash-Next on vLLM v0.35.0"
 readme = "README.md"
+license = { file = "LICENSE" }
 requires-python = ">=3.11"
+keywords = ["qwen3.8", "vllm", "quantization", "gptq", "w8a16", "w4a16", "mtp", "speculative-decoding", "gated-deltanet"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
 dependencies = [
     "httpx>=0.28.1",
 ]
+
+[project.optional-dependencies]
+quant = ["torch>=2.5", "safetensors>=0.4", "datasets>=3.0", "pillow>=10.0"]
+eval = ["evalscope>=1.0", "openai>=1.50", "scipy>=1.13"]
+upload = ["huggingface-hub>=0.27", "modelscope>=1.20"]
 
 [dependency-groups]
 dev = [

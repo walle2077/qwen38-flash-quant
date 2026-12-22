@@ -404,7 +404,7 @@ def main() -> None:
         required=True,
         help="Pass tag, e.g. attn8_mtpw4 or intel_lossless",
     )
-    parser.add_argument("--base-url", type=str, default="http://172.28.0.1:6004/v1")
+    parser.add_argument("--base-url", type=str, default="http://127.0.0.1:8000/v1")
     parser.add_argument("--root-dir", type=Path, required=True)
     parser.add_argument("--batch-size", type=int, default=12)
     args = parser.parse_args()

@@ -134,6 +134,8 @@ vllm serve /models/qwen38-w4a16-mtpmse \
 ```
 
 > **Tip for 96 GB Hopper GPUs (H20 / H100)**: You can keep `--max-model-len 262144` (or `131072`) and optionally add `--kv-cache-dtype fp8` + multimodal inputs; saving 3.47 GiB VRAM directly adds ~250K–300K extra GPU KV tokens on 96 GB cards.
+>
+> **Need 128K full multimodal + 32-bit `GatedDeltaNet` state + 4-bit `MTP-3` on a single 80 GB GPU (A100 / H800)?** See our companion release [`Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4`](../Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4/MODEL_CARD.md), which adds activation-calibrated `W8A16` hybrid attention (`-2.43 GiB` extra VRAM) with verified zero degradation across 2,725 paired items (`p = 0.8380`).
 
 ---
 

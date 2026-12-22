@@ -126,11 +126,11 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--root-dir", type=Path, required=True)
     parser.add_argument("--active-tag", type=str, default="v2_gdn8calib_fp32state")
-    parser.add_argument("--base-url", type=str, default="http://172.28.0.1:6004/v1")
+    parser.add_argument("--base-url", type=str, default="http://127.0.0.1:8000/v1")
     parser.add_argument(
         "--gpu-host",
         type=str,
-        default=os.environ.get("QWEN38_GPU_HOST", "g001"),
+        default=os.environ.get("QWEN38_GPU_HOST", "localhost"),
     )
     parser.add_argument("--stage-budget-min", type=float, default=0.0)
     parser.add_argument("--stage-start-epoch", type=float, default=0.0)

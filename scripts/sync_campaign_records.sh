@@ -29,11 +29,9 @@ if [ -d "$SCRATCH_DIR/patrol" ]; then
 fi
 
 rsync -a "$GPU_HOST:$REMOTE_OPS_DIR/telemetry_20261219/" "$DEST/telemetry_and_logs/telemetry_20261219/"
-rsync -a \
-  "$GPU_HOST:$REMOTE_OPS_DIR/attn8_convert_resources.log" \
-  "$GPU_HOST:$REMOTE_OPS_DIR/intel_lossless_container_20261220.log" \
-  "$GPU_HOST:$REMOTE_OPS_DIR/g001_data_disk_audit_20261219.md" \
-  "$DEST/telemetry_and_logs/"
+for log_name in attn8_convert_resources.log intel_lossless_container_20261220.log; do
+  rsync -a --ignore-missing-args "$GPU_HOST:$REMOTE_OPS_DIR/$log_name" "$DEST/telemetry_and_logs/" || true
+done
 
 if [ -n "$REMOTE_MODEL_REPORT" ]; then
   rsync -a "$GPU_HOST:$REMOTE_MODEL_REPORT" "$DEST/telemetry_and_logs/gptq_v2_export_report.json"

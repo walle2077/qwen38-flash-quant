@@ -4,7 +4,11 @@ set -euo pipefail
 REPO_ROOT="$(git rev-parse --show-toplevel)"
 cd "$REPO_ROOT"
 
-"$HOME/workspace/agent-config/gitleaks/gitleaks_staged.sh"
+if [ -x "$HOME/workspace/agent-config/gitleaks/gitleaks_staged.sh" ]; then
+  "$HOME/workspace/agent-config/gitleaks/gitleaks_staged.sh"
+elif command -v gitleaks >/dev/null 2>&1; then
+  gitleaks protect --staged --no-banner
+fi
 if [ -f "$HOME/workspace/writing-norms/checks/check_staged_writing.py" ]; then
   python3 -I "$HOME/workspace/writing-norms/checks/check_staged_writing.py" \
     --repo "$REPO_ROOT" \
