@@ -16,11 +16,7 @@
       "accepted_tokens": 464,
       "mtp_acceptance_pct": 50.71,
       "mtp_tokens_per_step": 2.521,
-      "per_position": {
-        "p0_pct": 0.0,
-        "p1_pct": 0.0,
-        "p2_pct": 0.0
-      }
+      "per_position": null
     },
     "hardware_telemetry": {
       "window_s": 7.96,
@@ -62,11 +58,7 @@
         "accepted_tokens": 464,
         "acceptance_pct": 50.71,
         "mean_tokens_per_step_tau": 2.521,
-        "per_position": {
-          "p0_pct": 0.0,
-          "p1_pct": 0.0,
-          "p2_pct": 0.0
-        }
+        "per_position": null
       },
       "vllm_histograms": {
         "time_to_first_token_seconds": {
@@ -168,11 +160,7 @@
       "accepted_tokens": 1621,
       "mtp_acceptance_pct": 37.32,
       "mtp_tokens_per_step": 2.119,
-      "per_position": {
-        "p0_pct": 0.0,
-        "p1_pct": 0.0,
-        "p2_pct": 0.0
-      }
+      "per_position": null
     },
     "hardware_telemetry": {
       "window_s": 12.74,
@@ -214,11 +202,7 @@
         "accepted_tokens": 1621,
         "acceptance_pct": 37.32,
         "mean_tokens_per_step_tau": 2.119,
-        "per_position": {
-          "p0_pct": 0.0,
-          "p1_pct": 0.0,
-          "p2_pct": 0.0
-        }
+        "per_position": null
       },
       "vllm_histograms": {
         "time_to_first_token_seconds": {
@@ -320,11 +304,7 @@
       "accepted_tokens": 3222,
       "mtp_acceptance_pct": 36.74,
       "mtp_tokens_per_step": 2.102,
-      "per_position": {
-        "p0_pct": 0.0,
-        "p1_pct": 0.0,
-        "p2_pct": 0.0
-      }
+      "per_position": null
     },
     "hardware_telemetry": {
       "window_s": 20.09,
@@ -366,11 +346,7 @@
         "accepted_tokens": 3222,
         "acceptance_pct": 36.74,
         "mean_tokens_per_step_tau": 2.102,
-        "per_position": {
-          "p0_pct": 0.0,
-          "p1_pct": 0.0,
-          "p2_pct": 0.0
-        }
+        "per_position": null
       },
       "vllm_histograms": {
         "time_to_first_token_seconds": {

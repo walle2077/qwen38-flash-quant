@@ -1,5 +1,6 @@
-# Single NVIDIA H20 / H100 NVL 96GB — Mathematically Lossless 128K Multimodal + 4-bit MTP-3
-# 96 GiB VRAM holds untouched 16-bit main attention + Vision Encoder + 4-bit MTP-3 + >22 GiB GPU KV.
+# Single NVIDIA H20 96GB / H100 NVL 94GB — Unchanged-Target 128K Multimodal + 4-bit MTP-3
+# Host RAM requirement: >= 262 GiB active (95.4 GiB CPU PLE + 128 GiB host CPU KV; recommend 320-384 GiB system RAM).
+# ~94-96 GiB VRAM holds untouched 16-bit main attention + Vision Encoder + 4-bit MTP-3 with ample GPU KV headroom.
 name: qwen38-h20-96gb-128k-mm-mtpw4
 
 services:
@@ -13,7 +14,7 @@ services:
     stop_grace_period: 120s
     cpuset: "${QWEN38_NUMA_CPUS:-0-31}"
     ports:
-      - "${QWEN38_BIND_ADDR:-0.0.0.0}:${QWEN38_HOST_PORT:-6004}:8000"
+      - "${QWEN38_BIND_ADDR:-127.0.0.1}:${QWEN38_HOST_PORT:-6004}:8000"
     environment:
       VLLM_ENABLE_CUDA_COMPATIBILITY: "0"
       HF_HUB_OFFLINE: "1"

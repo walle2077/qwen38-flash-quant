@@ -1,4 +1,4 @@
-Source model: Intel/Qwen3.8-Flash-Next-W4A16-AutoRound
+Source model: Intel/Qwen3.8-Flash-Next-W4A16-AutoRound (revision 4c67bf686b7f7fd386bae6b07ab59e8ff1d5b897)
 Source sidecar: model_extra_tensors.safetensors (5,214,492,152 bytes)
 Source sidecar SHA256: e9e4786a8ef584c9cb112b0a2ce7063cb72db8e002694888d2a36d440edad83d
 
@@ -8,7 +8,7 @@ VRAM saved: 3,725,363,472 bytes (3.47 GiB)
 
 Quantization recipe:
 - Scope: ONLY the 512 routed experts in mtp.layers.0.mlp.experts.{0..511}.{gate,up,down}_proj (1,536 tensors).
-- Unchanged: All 48 main model layers (all 17 base shards untouched), plus MTP attention, norms, gates, shared expert, embeddings, and hyper-connection mixers remain in BF16.
+- Unchanged: All 48 main model layers (all 16 numbered base shards: 00001 and 00003..00017; shard 00002 does not exist upstream), plus MTP attention, norms, gates, shared expert, embeddings, and hyper-connection mixers remain in BF16.
 - Format: Symmetric INT4, group_size=128, AutoRound/GPTQ layout (int32 packed qweight, float16 scales, int32 qzeros = 0x77777777).
 - Scale search: Per-group 25-point MSE clipping grid alpha = 0.64 + 0.015 * i (i=0..24, 0.64..1.00) applied to full 16-level signed int4 [-8, +7] base scale s0 = amax(|w|) / 7.5, evaluated with FP16-rounded scales to minimize L2 dequantization error.
 - Verification: Executed on vLLM v0.35.0 (MarlinExperts [w=int4, a=none] on all 48 main layers + MTP layer 0) on single NVIDIA A100 80GB PCIe.

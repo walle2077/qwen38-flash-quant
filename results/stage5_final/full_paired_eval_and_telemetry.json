@@ -370,8 +370,8 @@
         -14.47,
         6.78
       ],
-      "base_avg_out_tok": 0.0,
-      "cand_avg_out_tok": 0.0
+      "base_avg_out_tok": null,
+      "cand_avg_out_tok": null
     },
     {
       "suite": "POOLED_BFCL_V4_LIVE_ALL_76_medium",
@@ -391,8 +391,8 @@
         -6.65,
         6.65
       ],
-      "base_avg_out_tok": 0.0,
-      "cand_avg_out_tok": 0.0
+      "base_avg_out_tok": null,
+      "cand_avg_out_tok": null
     },
     {
       "suite": "aime26_default",
@@ -649,7 +649,9 @@
         "sys_j_per_out_tok": 2.4354,
         "mtp3_acceptance_pct": 42.84,
         "mtp3_tau": 2.285,
-        "idle_gap_excluded_s": 6252.57
+        "idle_gap_excluded_s": 6252.57,
+        "scored_completion_tokens": 8421174,
+        "interrupted_inflight_disconnect_tokens": 218206
       },
       {
         "stage": "es_realworldqa_full_xhigh",

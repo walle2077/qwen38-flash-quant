@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import importlib.util
 from pathlib import Path
 
+import pytest
 from compare_fullset_passes import wilson_95ci_pct
 from compare_tier2_passes import exact_mcnemar_p, paired_diff_95ci
 from patrol_qwen38_pipeline import compute_patrol_deltas
@@ -158,3 +160,49 @@ def test_patrol_deltas_reads_nested_state_and_detects_zero_advance() -> None:
     assert stalled["gen_delta"] == 0
     assert stalled["rows_delta"] == 0
     assert stalled["preempt_delta"] == 2
+
+
+def test_upload_manifest_validator_rejects_symlinks_and_unlisted_files(
+    tmp_path: Path,
+) -> None:
+    mod_path = (
+        Path(__file__).resolve().parents[1]
+        / "releases/Qwen3.8-Flash-Next-W4A16-AutoRound-MTP-INT4-MSE/upload_release.py"
+    )
+    spec = importlib.util.spec_from_file_location("upload_release", mod_path)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    f_ok = tmp_path / "README.md"
+    f_ok.write_bytes(b"hello\n")
+    import hashlib
+
+    digest = hashlib.sha256(b"hello\n").hexdigest()
+    (tmp_path / "SHA256SUMS").write_text(f"{digest}  README.md\n", encoding="utf-8")
+    assert mod.verify_staging_manifest(tmp_path) == ["README.md", "SHA256SUMS"]
+
+    # Negative control 1: unlisted extra file must be rejected
+    extra = tmp_path / "leaked.txt"
+    extra.write_text("oops", encoding="utf-8")
+    with pytest.raises(RuntimeError, match="Unexpected unlisted files"):
+        mod.verify_staging_manifest(tmp_path)
+    extra.unlink()
+
+    # Negative control 2: symlink target must be rejected
+    f_ok.unlink()
+    outside = tmp_path.parent / f"{tmp_path.name}_outside.md"
+    outside.write_bytes(b"hello\n")
+    try:
+        f_ok.symlink_to(outside)
+        with pytest.raises(RuntimeError, match="Refusing to upload symlink"):
+            mod.verify_staging_manifest(tmp_path)
+    finally:
+        if f_ok.is_symlink() or f_ok.exists():
+            f_ok.unlink()
+        outside.unlink(missing_ok=True)
+
+    # Negative control 3: wrong digest must be rejected
+    f_ok.write_bytes(b"tampered\n")
+    with pytest.raises(RuntimeError, match="SHA-256 mismatch"):
+        mod.verify_staging_manifest(tmp_path)

@@ -140,17 +140,58 @@ def patch_extra_config(extra_config: dict[str, Any]) -> dict[str, Any]:
     return updated
 
 
+def validate_mtp_quantize_paths(
+    source_dir: Path,
+    delta_dir: Path,
+    overlay_dir: Path | None,
+    group_size: int,
+) -> None:
+    if group_size != 128:
+        raise ValueError(
+            f"Only group_size=128 matches Intel AutoRound metadata, got {group_size}"
+        )
+    src_r = source_dir.resolve()
+    dlt_r = delta_dir.resolve()
+    dirs = [("source_dir", src_r), ("delta_dir", dlt_r)]
+    if overlay_dir is not None:
+        dirs.append(("overlay_dir", overlay_dir.resolve()))
+    for i in range(len(dirs)):
+        for j in range(i + 1, len(dirs)):
+            n1, p1 = dirs[i]
+            n2, p2 = dirs[j]
+            if p1 == p2 or p1 in p2.parents or p2 in p1.parents:
+                raise ValueError(
+                    f"{n1} ({p1}) and {n2} ({p2}) must be distinct, non-nested paths"
+                )
+
+
+def _link_or_copy(src: Path, dst: Path, *, use_symlinks: bool = False) -> None:
+    if dst.exists() or dst.is_symlink():
+        dst.unlink()
+    if use_symlinks:
+        os.symlink(src.resolve(), dst)
+        return
+    try:
+        os.link(src.resolve(), dst)
+    except OSError:
+        import shutil
+
+        shutil.copy2(src.resolve(), dst)
+
+
 def build_delta_and_overlay(
     source_dir: Path,
     delta_dir: Path,
     *,
     overlay_dir: Path | None = None,
+    use_symlinks: bool = False,
     group_size: int = 128,
     alpha_min: float = 0.64,
     alpha_max: float = 1.00,
     alpha_steps: int = 25,
     device_str: str = "auto",
 ) -> None:
+    validate_mtp_quantize_paths(source_dir, delta_dir, overlay_dir, group_size)
     device = torch.device(
         ("cuda" if torch.cuda.is_available() else "cpu")
         if device_str == "auto"
@@ -199,8 +240,15 @@ def build_delta_and_overlay(
                 agg[k] += m[k]
             agg["max_abs"] = max(agg["max_abs"], m["max_abs"])
 
+    if len(quantized_prefixes) != 1536:
+        raise RuntimeError(
+            f"Expected 1,536 MTP expert matrices (512 experts x 3), got {len(quantized_prefixes)}"
+        )
+
     save_file(new_tensors, str(dst_sidecar))
     elapsed = time.perf_counter() - t0
+    src_bytes = src_sidecar.stat().st_size
+    dst_bytes = dst_sidecar.stat().st_size
 
     # Patch config.json
     cfg = json.loads((source_dir / "config.json").read_text(encoding="utf-8"))
@@ -230,11 +278,13 @@ def build_delta_and_overlay(
         weight_map[f"{prefix}.qweight"] = "model_extra_tensors.safetensors"
         weight_map[f"{prefix}.scales"] = "model_extra_tensors.safetensors"
         weight_map[f"{prefix}.qzeros"] = "model_extra_tensors.safetensors"
+    meta = idx.get("metadata")
+    if isinstance(meta, dict) and isinstance(meta.get("total_size"), int):
+        meta["total_size"] = max(0, int(meta["total_size"]) + (dst_bytes - src_bytes))
     (delta_dir / "model.safetensors.index.json").write_text(
         json.dumps(idx, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
 
-    # Optionally build zero-copy symlink overlay
     if overlay_dir is not None:
         overlay_dir.mkdir(parents=True, exist_ok=True)
         delta_names = {
@@ -245,19 +295,17 @@ def build_delta_and_overlay(
         }
         for item in sorted(source_dir.iterdir()):
             target = overlay_dir / item.name
-            if target.exists() or target.is_symlink():
-                target.unlink()
-            if item.name in delta_names and (delta_dir / item.name).exists():
-                os.symlink((delta_dir / item.name).resolve(), target)
-            else:
-                os.symlink(item.resolve(), target)
+            chosen = (
+                (delta_dir / item.name)
+                if (item.name in delta_names and (delta_dir / item.name).exists())
+                else item
+            )
+            _link_or_copy(chosen, target, use_symlinks=use_symlinks)
 
     nrmse = math.sqrt(agg["sq_err"] / agg["sq_ref"])
     snr_db = 10.0 * math.log10(agg["sq_ref"] / agg["sq_err"])
     cosine = agg["dot"] / math.sqrt(agg["sq_ref"] * agg["sq_hat"])
     rel_mae = agg["abs_err"] / agg["abs_ref"]
-    src_bytes = src_sidecar.stat().st_size
-    dst_bytes = dst_sidecar.stat().st_size
 
     print(
         json.dumps(
@@ -298,7 +346,12 @@ def main() -> None:
         "--overlay-dir",
         type=Path,
         default=None,
-        help="Optional output directory for a zero-copy symlink overlay ready for vLLM.",
+        help="Optional output directory for a self-contained hardlink/copy overlay ready for Docker/vLLM.",
+    )
+    parser.add_argument(
+        "--symlink-overlay",
+        action="store_true",
+        help="Use symlinks instead of hardlinks/copies when building --overlay-dir.",
     )
     parser.add_argument("--group-size", type=int, default=128)
     parser.add_argument("--alpha-min", type=float, default=0.64)
@@ -311,6 +364,7 @@ def main() -> None:
         source_dir=args.source_dir,
         delta_dir=args.delta_dir,
         overlay_dir=args.overlay_dir,
+        use_symlinks=args.symlink_overlay,
         group_size=args.group_size,
         alpha_min=args.alpha_min,
         alpha_max=args.alpha_max,

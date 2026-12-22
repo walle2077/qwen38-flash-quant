@@ -321,12 +321,12 @@ def unpack_and_verify_autogptq_w8_sym(
 
 
 def run_synthetic_self_test() -> None:
-    """Unit test + negative control comparing Data-Free FP16-->BF16 MSE vs GPTQ BF16-Aligned on 50x outlier activations."""
+    """Unit test + negative control comparing data-free absmax RTN (FP16->BF16 scale) vs BF16-aligned GPTQ on 50x outlier activations."""
     torch.manual_seed(42)
     n_rows, k_cols = 256, 512
     w_bf16 = (torch.randn(n_rows, k_cols) * 0.04).to(torch.bfloat16)
 
-    # Construct correlated activations with 2% 50x outlier channels (mimicking RoPE + cross-modal vision channels)
+    # Construct correlated activations with 6/512 (1.17%) 50x outlier channels
     n_cal, n_dev = 2048, 1024
     latent_cal = torch.randn(n_cal, 64)
     mix = torch.randn(64, k_cols) * 0.3
@@ -340,7 +340,7 @@ def run_synthetic_self_test() -> None:
     gram_cal = (x_cal.T @ x_cal) / float(n_cal)
     y_dev_ref = x_dev @ w_bf16.float().T
 
-    # 1. Negative Control: Data-free weight-space MSE with FP16->BF16 scale secondary rounding (Prototype v1)
+    # 1. Negative Control: Data-free absmax RTN with FP16->BF16 scale secondary rounding (Prototype v1)
     w32 = w_bf16.float()
     w_v1 = torch.empty_like(w32)
     for g in range(0, k_cols, GROUP_SIZE):

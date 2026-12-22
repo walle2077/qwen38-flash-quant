@@ -1,5 +1,6 @@
-# Single NVIDIA A100 / H800 80GB — Mathematically Lossless 64K Pure-Text + 4-bit MTP-3
-# Uses Release 1 (unmodified 16-bit main attention + MSE W4A16 MTP-3 delta).
+# Single NVIDIA A100 / H800 80GB — Unchanged-Target 64K Pure-Text + 4-bit MTP-3
+# Host RAM requirement: >= 262 GiB active (95.4 GiB CPU PLE + 128 GiB host CPU KV; recommend 320-384 GiB system RAM).
+# Uses Release 1 (untouched 16-bit main attention + MSE W4A16 MTP-3 delta, assembled with hardlinks/copies).
 name: qwen38-a100-80gb-64k-text-mtpw4
 
 services:
@@ -13,7 +14,7 @@ services:
     stop_grace_period: 120s
     cpuset: "${QWEN38_NUMA_CPUS:-32-63,96-127}"
     ports:
-      - "${QWEN38_BIND_ADDR:-0.0.0.0}:${QWEN38_HOST_PORT:-6004}:8000"
+      - "${QWEN38_BIND_ADDR:-127.0.0.1}:${QWEN38_HOST_PORT:-6004}:8000"
     environment:
       VLLM_ENABLE_CUDA_COMPATIBILITY: "0"
       HF_HUB_OFFLINE: "1"

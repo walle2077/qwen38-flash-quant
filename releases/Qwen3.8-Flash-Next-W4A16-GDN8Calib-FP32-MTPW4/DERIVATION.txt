@@ -1,4 +1,8 @@
-Source model: Intel/Qwen3.8-Flash-Next-W4A16-AutoRound
+Source model: Intel/Qwen3.8-Flash-Next-W4A16-AutoRound (revision 4c67bf686b7f7fd386bae6b07ab59e8ff1d5b897)
+Unchanged upstream numbered base shards required at runtime:
+  - model-00016-of-00017.safetensors (SHA256: 59d1ce2df8a9e4441e0d6328b5fd620f427734274bf559ba4f15a8f98bf35abf)
+  - model-00017-of-00017.safetensors (SHA256: fdbe0ca6b1bfab1dece276c48efadbc7d24ebb4c2619497c19db47b400f31782)
+  (Note: shard 00002 does not exist in upstream Intel/Qwen3.8-Flash-Next-W4A16-AutoRound, which has 16 numbered shards + model_extra_tensors.safetensors.)
 Derived checkpoint: Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4
 Delta artifacts: 14 modified W8A16 shards (model-00001 and model-00003..00015 of 00017), model_extra_tensors.safetensors (MSE INT4 MTP-3), config.json, quantization_config.json, model.safetensors.index.json
 
@@ -12,7 +16,7 @@ Summary of changes vs Intel/Qwen3.8-Flash-Next-W4A16-AutoRound:
    - 12 Qwen Sparse Attention (QSA) layers: q_proj, k_proj, v_proj, o_proj (48 matrices).
    - Symmetric W8A16 g128 via activation-calibrated Cholesky GPTQ (within-group static activation ordering, desc_act=False) with native bfloat16-snapped scales and AutoGPTQ/Marlin qzeros=0x7f7f7f7f (4.98 -> 2.55 GiB, -2.43 GiB VRAM).
    - Mean held-out dev output SNR: 50.423 dB (min 42.549 dB across all 156 matrices).
-3. Calibration provenance (zero evaluation overlap):
+3. Calibration provenance (no overlap detected against evaluation suites):
    - 256 train-split multimodal calibration samples (SHA256: 387a88d64a1bffef9f1d85e02bea0535ccf547b4fc8d977c0981eb24a81448a5) and 32 held-out dev samples (SHA256: a080febdaebddb39c7cd2ff4bf5acafdaf9c00116ff86f423578738575679b8c).
    - Sources: NeelNanda/pile-10k (train), HuggingFaceH4/ultrachat_200k (train_sft), openai/gsm8k (train), NousResearch/hermes-function-calling-v1, detection-datasets/coco (train), HuggingFaceM4/ChartQA (train), derek-thomas/ScienceQA (train, image!=None).
    - 13 overlapping candidates dropped via 13-gram / SHA-256 / perceptual image hash decontamination against all evaluation benchmarks.
