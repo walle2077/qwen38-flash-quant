@@ -109,9 +109,11 @@ def main() -> None:
         from modelscope.hub.errors import InvalidParameter, RequestError
         from requests.exceptions import HTTPError
 
-        token = (
-            os.environ.get("MODELSCOPE_API_TOKEN") or ModelScopeConfig.get_git_token()
+        token_getter = (
+            getattr(ModelScopeConfig, "get_git_token", None)
+            or ModelScopeConfig.get_token
         )
+        token = os.environ.get("MODELSCOPE_API_TOKEN") or token_getter()
         if not token:
             raise RuntimeError(
                 "Authenticate via `modelscope login` or set MODELSCOPE_API_TOKEN before uploading to ModelScope."
@@ -131,7 +133,9 @@ def main() -> None:
                     ModelVisibility.PRIVATE if args.private else ModelVisibility.PUBLIC
                 )
                 try:
-                    api.create_model(model_id=args.repo_id, visibility=vis)
+                    api.create_model(
+                        model_id=args.repo_id, visibility=vis, license="other"
+                    )
                 except (HTTPError, RequestError, InvalidParameter, ValueError) as exc:
                     if args.private:
                         raise RuntimeError(
