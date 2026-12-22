@@ -1,7 +1,7 @@
 [project]
 name = "qwen38-flash-quant"
 version = "0.1.0"
-description = "Lossless 4-bit MTP-3 and calibrated 8-bit hybrid attention quantization, deployment, and evaluation tools for Qwen3.8-Flash-Next on vLLM v0.35.0"
+description = "4-bit MTP-3 and calibrated W8A16 attention quantization for Qwen3.8-Flash-Next"
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.11"
