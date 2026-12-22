@@ -28,7 +28,7 @@ File `model-00016-of-00017.safetensors` stores the `51.20B` Layer-2 N-gram `per_
 | **128 GiB RAM (no fast NVMe)**: Local `NVFP4` (`21.30 dB` SNR) | `26.82 GiB` (`32 GiB`) | **`93.5 GiB`** | `140,871` | `145.1` / `365.8 tok/s` | `3.52623` (`+0.46%`, `95.31%`) | `256/306` (83.66%, `p=0.84`) |
 | **64–96 GiB RAM + NVMe**: BF16 on SSD (`disk_offload` + `lazy`) | `95.37 GiB` SSD (`32 GiB`) | **`40.9 GiB`** | **`143,321`** | `131.7` / `340.1 tok/s` (evicted cache) | `3.51009` (bit-identical) | `258/306` (84.31%, bit-identical) |
 
-*§Paired `pass@1` across `BFCL v4 Live` (`76`), `IFBench` (`50`), `GPQA Diamond` (`40`), `LiveCodeBench v6` (`40`), and `AIME 2026` (`30`) at `reasoning_effort="medium"` plus `RULER 32K/64K/112K` (`36`), `LongBench-v2 short` (`30`), and `Video MP4 Temporal` (`4`) at `reasoning_effort="xhigh"`.*
+*§Paired `pass@1` across `BFCL v4 Live` (`76`), `IFBench` (`50`), `GPQA Diamond` (`40`), `LiveCodeBench v6` (`40`), and `AIME 2026` (`30`) at `reasoning_effort="medium"` plus `RULER 32K/64K/112K` (`36`), `LongBench-v2 short` (`30`), and `Video MP4 Temporal` (`4`) at `reasoning_effort="xhigh"`. `FP8` N-gram table and NUMA-local host KV offloading follow [`Qwen/Qwen3.8-Flash-Next-FP8`](https://huggingface.co/Qwen/Qwen3.8-Flash-Next-FP8), `llm-compressor#3469`, and `vLLM` CPU KV offload docs.*
 
 ## Paired Accuracy Evaluation (`128K` Context Window, `0` Truncations)
 
@@ -53,21 +53,26 @@ File `model-00016-of-00017.safetensors` stores the `51.20B` Layer-2 N-gram `per_
 
 *\*Official BF16 scores are from [`Qwen/Qwen3.8-Flash-Next`](https://huggingface.co/Qwen/Qwen3.8-Flash-Next) (multi-trial `avg@K`; `—` = unpublished). Both W4A16 columns are single-pass `pass@1` paired runs under identical `EvalScope` settings. †Official `90.6%` is on full `MathVision` without Code Interpreter (`95.7%` with Code Interpreter). ‡Comprises `BFCL v4 Live` (`62/76` vs `62/76`), `IFBench` strict (`42/50` vs `41/50`), `GPQA Diamond` (`35/40` vs `37/40`), `LiveCodeBench` (`39/40` vs `39/40`), and `AIME 2026` (`27/30` vs `25/30`); full metrics in [`results/paired_2725_eval/full_paired_eval_and_telemetry.json`](results/paired_2725_eval/full_paired_eval_and_telemetry.json).*
 
-## Throughput & GPU Energy Under Identical Serving Conditions
+## Matched-Concurrency Throughput, TPOT & GPU Energy
 
-**Measured Hardware & Runtime Config**: `1 × NVIDIA A100-PCIE-80GB` (1 Hz NVML hardware energy), dual-socket Xeon 8358P with local NUMA RAM binding (`95.37 GiB` BF16 N-gram table in pinned host RAM + `128 GiB` host KV cache), stock `vLLM v0.35.0`, `128K` multimodal enabled, `--mamba-ssm-cache-dtype float32`, `0 GiB` expert offload, `reasoning_effort="xhigh"`. Every row reports the same 4 fields (`bs`, output `tok/s`, median `TPOT`, GPU `J/tok`) and uniform relative deltas (`Δ tok/s` / `Δ J/tok`):
+**Measured Hardware & Runtime Config**: `1 × NVIDIA A100-PCIE-80GB` (NVML hardware energy), dual-socket Xeon 8358P with local NUMA RAM binding (`95.37 GiB` BF16 N-gram table in pinned host RAM + `128 GiB` host KV cache), stock `vLLM v0.35.0`, `128K` multimodal enabled, `--mamba-ssm-cache-dtype float32`, `0 GiB` expert offload, `reasoning_effort="xhigh"`. Every row uses **identical client concurrency (`bs`) and identical prompts** on both models (full JSON in [`results/ngram_ple_and_runtime/matched_concurrency_ab_summary.json`](results/ngram_ple_and_runtime/matched_concurrency_ab_summary.json)):
 
-| Benchmark (`reasoning_effort="xhigh"`) | `Intel` W4A16 (No MTP: `bs` · `tok/s` · `TPOT` · `J/tok`) | **`GDN8Calib-FP32-MTPW4` (4-bit MTP-3: `bs` · `tok/s` · `TPOT` · `J/tok`)** | Relative Delta (`Δ tok/s` / `Δ J/tok`) |
+| Workload & Matched Concurrency (`xhigh`) | `Intel` W4A16 (No MTP: `tok/s` · `TPOT` · `J/tok`) | **`GDN8Calib-FP32-MTPW4` (4-bit MTP-3: `tok/s` · `TPOT` · `J/tok`)** | Relative Delta (`Δ tok/s` / `Δ TPOT` / `Δ J/tok`) |
 |---|---|---|---|
-| `RULER` (`32K / 64K / 112K`, `36`)¶ | `bs=1` · `71.7 tok/s` · `—` · `—` (`73.8 min`) | **`bs=1` · `140.2 tok/s` · `—` · `2.03 J/tok`** (`33.5 min`) | **`+95.5%` / `—`** |
-| `MathVision testmini` (`304`) | `bs=5` · `285.5` · `17.5 ms` · `1.02 J/tok` | **`bs=6` · `418.5` · `8.59 ms` · `0.710 J/tok`** | **`+46.6%` / `-30.1%`** |
-| `IFEval` (`541`) | `bs=6` · `297.3` · `17.5 ms` · `0.981 J/tok` | **`bs=8` · `416.9` · `16.2 ms` · `0.707 J/tok`** | **`+40.2%` / `-27.9%`** |
-| `AIME 2025 + AIME 2026` (`60`) | `bs=6` · `233.0` · `17.5 ms` · `1.21 J/tok` | **`bs=3` · `276.0` · `5.77 ms` · `1.07 J/tok`** | **`+18.5%` / `-11.5%`** |
-| `GPQA Diamond + LiveCodeBench v6` (`373`) | `bs=4` · `241.1` · `17.5 ms` · `1.18 J/tok` | **`bs=3` · `244.0` · `10.4 ms` · `1.20 J/tok`** | `+1.2%` / `+1.3%` |
-| `RealWorldQA` (`765`) | `bs=8` · `380.1` · `17.5 ms` · `0.778 J/tok` | **`bs=8` · `373.3` · `10.7 ms` · `0.795 J/tok`** | `-1.8%` / `+2.2%` |
-| `IFBench` (`300`, high-batch control) | **`bs=10` · `445.7` · `17.8 ms` · `0.664 J/tok`** | `bs=5` · `364.0` · `15.8 ms` · `0.814 J/tok` | `-18.3%` / `+22.6%` |
+| `RULER` (`32K / 64K / 112K`, `bs=1`, `36` items)¶ | `71.7 tok/s` · `—` · `—` (`73.8 min`) | **`140.2 tok/s` · `—` · `2.03 J/tok`** (`33.5 min`) | **`+95.5%` / `—` / `—`** |
+| `IFBench` real prompts (`bs=1`, `1024`-tok cap) | `78.7` · `12.55 ms` · `3.32 J/tok` | **`138.7` · `7.07 ms` · `2.06 J/tok`** | **`+76.2%` / `-43.7%` / `-38.0%`** |
+| `STEM` reasoning (`bs=1`, `768`-tok cap) | `78.3` · `12.54 ms` · `2.93 J/tok` | **`124.5` · `7.99 ms` · `1.91 J/tok`** | **`+59.1%` / `-36.3%` / `-34.7%`** |
+| `STEM` reasoning (`bs=2`, `768`-tok cap) | `132.9` · `13.87 ms` · `1.78 J/tok` | **`207.7` · `8.56 ms` · `1.25 J/tok`** | **`+56.3%` / `-38.3%` / `-29.4%`** |
+| `STEM` reasoning (`bs=4`, `768`-tok cap) | `233.8` · `15.90 ms` · `1.14 J/tok` | **`333.4` · `11.36 ms` · `0.876 J/tok`** | **`+42.6%` / `-28.6%` / `-22.9%`** |
+| `IFBench` real prompts (`bs=4`, `1024`-tok cap) | `247.1` · `15.89 ms` · `1.16 J/tok` | **`335.8` · `10.55 ms` · `0.883 J/tok`** | **`+35.9%` / `-33.6%` / `-24.1%`** |
+| `STEM` reasoning (`bs=6`, `768`-tok cap) | `332.1` · `17.65 ms` · `0.894 J/tok` | **`423.1` · `13.32 ms` · `0.690 J/tok`** | **`+27.4%` / `-24.5%` / `-22.8%`** |
+| `IFBench` real prompts (`bs=8`, `1024`-tok cap) | `372.4` · `19.67 ms` · `0.770 J/tok` | **`404.0` · `12.48 ms` · `0.729 J/tok`** | **`+8.5%` / `-36.6%` / `-5.3%`** |
+| `RealWorldQA` multimodal (`bs=8`, `765` items) | `380.1` · `17.5 ms` · `0.778 J/tok` | `373.3` · **`10.7 ms`** · `0.795 J/tok` | `-1.8%` / **`-38.8%`** / `+2.2%` |
+| `STEM` reasoning (`bs=8`, `768`-tok cap) | `410.2` · `19.08 ms` · `0.726 J/tok` | `394.7` · **`13.66 ms`** · `0.737 J/tok` | `-3.8%` / **`-28.4%`** / `+1.4%` |
+| `IFBench` real prompts (`bs=10`, `1024`-tok cap)‖ | `444.1` · `20.25 ms` · `0.670 J/tok` | `424.5` · **`12.48 ms`** · `0.696 J/tok` | `-4.4%` / **`-38.4%`** / `+3.8%` |
+| `STEM` reasoning (`bs=10`, `768`-tok cap)‖ | `481.5` · `20.34 ms` · `0.623 J/tok` | `384.0` · **`12.90 ms`** · `0.771 J/tok` | `-20.2%` / **`-36.6%`** / `+23.8%` |
 
-*¶The standalone `RULER` client does not emit per-token `TPOT`, and the baseline `RULER` pass predated 1 Hz NVML attachment. Full 2,725-evaluation campaign energy (`17.02` active hours, `17,458,319` generated tokens): mean `285.0 tok/s`, `4.997 kWh` GPU (`1.030 J/tok`), `4.050 kWh` dual-socket Xeon CPU package, `1.079 kWh` DRAM. Disable `--speculative-config` for `>= 8–10` concurrent short-prompt batches; dynamic `num_speculative_tokens_per_batch_size` regressed throughput by `45.9%–56.1%` on 80 GB VRAM, so static `MTP-3` stays default.*
+*¶The standalone `RULER` client does not emit per-token `TPOT`, and its baseline run predated 1 Hz NVML attach. ‖At `bs=10`, no-MTP `Intel` runs `--max-num-seqs 16` (`10` active requests) while 4-bit `MTP-3` caps active slots at `--max-num-seqs 8` on 80 GB VRAM (`2` queued). Full 2,725-evaluation campaign energy (`17.02` active hours, `17,458,319` tokens): mean `285.0 tok/s`, `4.997 kWh` GPU (`1.030 J/tok`), `4.050 kWh` dual-socket Xeon CPU, `1.079 kWh` DRAM. Disable `--speculative-config` for `>= 10` offline throughput batches; dynamic `num_speculative_tokens_per_batch_size` regressed throughput by `45.9%–56.1%`, so static `MTP-3` stays default.*
 
 ## Quick Start
 

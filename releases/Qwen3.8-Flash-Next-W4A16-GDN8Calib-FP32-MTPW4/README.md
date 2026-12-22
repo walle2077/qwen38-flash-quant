@@ -69,19 +69,21 @@ Measured under identical conditions (`1 × NVIDIA A100 80GB PCIe`, stock `vLLM v
 
 *\*Official BF16 figures are from [`Qwen/Qwen3.8-Flash-Next`](https://huggingface.co/Qwen/Qwen3.8-Flash-Next) (multi-trial `avg@K`; `—` = unpublished). Both W4A16 columns are single-pass `pass@1` paired runs. †Official `90.6%` is on full `MathVision` without Code Interpreter. ‡`BFCL v4 Live` (`62/76` vs `62/76`), `IFBench` strict (`42/50` vs `41/50`), `GPQA Diamond` (`35/40` vs `37/40`), `LiveCodeBench` (`39/40` vs `39/40`), `AIME 2026` (`27/30` vs `25/30`).*
 
-## Throughput & GPU Energy Under Identical Serving Conditions
+## Matched-Concurrency Throughput, TPOT & GPU Energy
 
-**Measured Hardware & Runtime Config**: `1 × NVIDIA A100-PCIE-80GB` (1 Hz NVML hardware energy), dual-socket Xeon 8358P with local NUMA RAM binding (`95.37 GiB` BF16 N-gram table in pinned host RAM + `128 GiB` host KV cache), stock `vLLM v0.35.0`, `128K` multimodal enabled, `--mamba-ssm-cache-dtype float32`, `0 GiB` expert offload, `reasoning_effort="xhigh"`.
+**Measured Hardware & Runtime Config**: `1 × NVIDIA A100-PCIE-80GB` (NVML hardware energy), dual-socket Xeon 8358P with local NUMA RAM binding (`95.37 GiB` BF16 N-gram table in pinned host RAM + `128 GiB` host KV cache), stock `vLLM v0.35.0`, `128K` multimodal enabled, `--mamba-ssm-cache-dtype float32`, `0 GiB` expert offload, `reasoning_effort="xhigh"`. Every row uses identical client concurrency (`bs`) and identical prompts on both models:
 
-| Benchmark (`reasoning_effort="xhigh"`) | `Intel` W4A16 (No MTP: `bs` · `tok/s` · `TPOT` · `J/tok`) | **`GDN8Calib-FP32-MTPW4` (4-bit MTP-3: `bs` · `tok/s` · `TPOT` · `J/tok`)** | MTP Accept (`tau`) | Relative Delta (`Δ tok/s` / `Δ J/tok`) |
-|---|---|---|---:|---|
-| `RULER` (`32K / 64K / 112K`, `36`)¶ | `bs=1` · `71.7 tok/s` · `—` · `—` (`73.8 min`) | **`bs=1` · `140.2 tok/s` · `—` · `2.03 J/tok`** (`33.5 min`) | — | **`+95.5%` / `—`** |
-| `MathVision testmini` (`304`) | `bs=5` · `285.5` · `17.5 ms` · `1.02 J/tok` | **`bs=6` · `418.5` · `8.59 ms` · `0.710 J/tok`** | `52.1%` (`2.56`) | **`+46.6%` / `-30.1%`** |
-| `IFEval` (`541`) | `bs=6` · `297.3` · `17.5 ms` · `0.981 J/tok` | **`bs=8` · `416.9` · `16.2 ms` · `0.707 J/tok`** | `49.5%` (`2.48`) | **`+40.2%` / `-27.9%`** |
-| `AIME 2025 + AIME 2026` (`60`) | `bs=6` · `233.0` · `17.5 ms` · `1.21 J/tok` | **`bs=3` · `276.0` · `5.77 ms` · `1.07 J/tok`** | `47.8%` (`2.43`) | **`+18.5%` / `-11.5%`** |
-| `GPQA Diamond + LiveCodeBench v6` (`373`) | `bs=4` · `241.1` · `17.5 ms` · `1.18 J/tok` | **`bs=3` · `244.0` · `10.4 ms` · `1.20 J/tok`** | `42.8%` (`2.29`) | `+1.2%` / `+1.3%` |
-| `RealWorldQA` (`765`) | `bs=8` · `380.1` · `17.5 ms` · `0.778 J/tok` | **`bs=8` · `373.3` · `10.7 ms` · `0.795 J/tok`** | `49.2%` (`2.48`) | `-1.8%` / `+2.2%` |
-| `IFBench` (`300`, high-batch control) | **`bs=10` · `445.7` · `17.8 ms` · `0.664 J/tok`** | `bs=5` · `364.0` · `15.8 ms` · `0.814 J/tok` | `46.9%` (`2.41`) | `-18.3%` / `+22.6%` |
+| Workload & Matched Concurrency (`xhigh`) | `Intel` W4A16 (No MTP: `tok/s` · `TPOT` · `J/tok`) | **`GDN8Calib-FP32-MTPW4` (4-bit MTP-3: `tok/s` · `TPOT` · `J/tok`)** | Relative Delta (`Δ tok/s` / `Δ TPOT` / `Δ J/tok`) |
+|---|---|---|---|
+| `RULER` (`32K / 64K / 112K`, `bs=1`, `36`)¶ | `71.7 tok/s` · `—` · `—` (`73.8 min`) | **`140.2 tok/s` · `—` · `2.03 J/tok`** (`33.5 min`) | **`+95.5%` / `—` / `—`** |
+| `IFBench` real prompts (`bs=1`) | `78.7` · `12.55 ms` · `3.32 J/tok` | **`138.7` · `7.07 ms` · `2.06 J/tok`** | **`+76.2%` / `-43.7%` / `-38.0%`** |
+| `STEM` reasoning (`bs=1` / `bs=4` / `bs=6`) | `78.3` / `233.8` / `332.1 tok/s` | **`124.5` / `333.4` / `423.1 tok/s`** | **`+59.1%` / `+42.6%` / `+27.4%`** |
+| `IFBench` real prompts (`bs=4`) | `247.1` · `15.89 ms` · `1.16 J/tok` | **`335.8` · `10.55 ms` · `0.883 J/tok`** | **`+35.9%` / `-33.6%` / `-24.1%`** |
+| `IFBench` real prompts (`bs=8`) | `372.4` · `19.67 ms` · `0.770 J/tok` | **`404.0` · `12.48 ms` · `0.729 J/tok`** | **`+8.5%` / `-36.6%` / `-5.3%`** |
+| `RealWorldQA` (`bs=8`, `765` items) | `380.1` · `17.5 ms` · `0.778 J/tok` | `373.3` · **`10.7 ms`** · `0.795 J/tok` | `-1.8%` / **`-38.8%`** / `+2.2%` |
+| `STEM` reasoning (`bs=8`) | `410.2` · `19.08 ms` · `0.726 J/tok` | `394.7` · **`13.66 ms`** · `0.737 J/tok` | `-3.8%` / **`-28.4%`** / `+1.4%` |
+| `IFBench` real prompts (`bs=10`)‖ | `444.1` · `20.25 ms` · `0.670 J/tok` | `424.5` · **`12.48 ms`** · `0.696 J/tok` | `-4.4%` / **`-38.4%`** / `+3.8%` |
+| `STEM` reasoning (`bs=10`)‖ | `481.5` · `20.34 ms` · `0.623 J/tok` | `384.0` · **`12.90 ms`** · `0.771 J/tok` | `-20.2%` / **`-36.6%`** / `+23.8%` |
 
 ## Quick Start
 
@@ -103,4 +105,4 @@ docker compose -f "$DELTA/deploy/compose.a100_80gb_128k_mm_gdn8calib_mtpw4.yaml"
 docker update --cpuset-mems "$QWEN38_NUMA_MEM_NODE" qwen38-vllm && docker start qwen38-vllm
 ```
 
-- **Notes & License**: ¶`RULER` baseline ran before 1 Hz NVML attach. Keep static `MTP-3` for `1–8` streams (dynamic `num_speculative_tokens_per_batch_size` regressed throughput `45.9%–56.1%` on 80 GB VRAM); omit `tools` or pass `tool_choice="none"` on doc-only turns (`vLLM` [#57541](https://github.com/vllm-project/vllm/issues/57541)). Checksums: [`SHA256SUMS`](SHA256SUMS) · Lineage: [`DERIVATION.txt`](DERIVATION.txt). Weights: **[Qwen Community License 1.0](LICENSE)** · Tooling (`tools/`, [`walle2077/qwen38-flash-quant`](https://github.com/walle2077/qwen38-flash-quant)): **[Apache-2.0](tools/LICENSE-Apache-2.0)** · Contact: [hel978961@gmail.com](mailto:hel978961@gmail.com).
+- **Notes & License**: ¶`RULER` baseline ran before 1 Hz NVML attach. ‖At `bs=10`, no-MTP `Intel` runs `--max-num-seqs 16` vs `--max-num-seqs 8` for `MTP-3`. `FP8` N-gram table and NUMA-local CPU KV offloading follow `Qwen/Qwen3.8-Flash-Next-FP8`, `llm-compressor#3469`, and `vLLM` docs. Keep static `MTP-3` for `1–8` streams (dynamic `num_speculative_tokens_per_batch_size` regressed throughput `45.9%–56.1%` on 80 GB VRAM); omit `tools` or pass `tool_choice="none"` on doc-only turns (`vLLM` [#57541](https://github.com/vllm-project/vllm/issues/57541)). Checksums: [`SHA256SUMS`](SHA256SUMS) · Lineage: [`DERIVATION.txt`](DERIVATION.txt). Weights: **[Qwen Community License 1.0](LICENSE)** · Tooling (`tools/`, [`walle2077/qwen38-flash-quant`](https://github.com/walle2077/qwen38-flash-quant)): **[Apache-2.0](tools/LICENSE-Apache-2.0)** · Contact: [hel978961@gmail.com](mailto:hel978961@gmail.com).

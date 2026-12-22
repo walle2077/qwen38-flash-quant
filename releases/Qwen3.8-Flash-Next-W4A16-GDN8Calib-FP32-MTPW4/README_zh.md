@@ -20,7 +20,7 @@
 | **128 GiB 内存（无本地高速 NVMe）**：本地转 `NVFP4`（`tools/quantize_ngram_ple.py`） | `26.82 GiB`（`32 GiB`） | **`93.5 GiB`** | `140,871` | `145.1` / `365.8 tok/s` | `3.52623`（`+0.46%`，`95.31%`） | `256/306`（83.66%，`p=0.84`） |
 | **64–96 GiB 内存 + NVMe**：16 位留存固态盘按需读取（`disk_offload` + `lazy`） | `95.37 GiB` 存固态盘（`32 GiB`） | **`40.9 GiB`** | **`143,321`** | `131.7` / `340.1 tok/s`（清空页缓存实测） | `3.51009`（权重逐位未改） | `258/306`（84.31%，权重逐位未改） |
 
-*§单遍 `pass@1` 逐题配对，含 `medium` 档 `BFCL v4 Live`（`76`）、`IFBench`（`50`）、`GPQA Diamond`（`40`）、`LiveCodeBench v6`（`40`）、`AIME 2026`（`30`）与 `xhigh` 档 `RULER 32K/64K/112K`（`36`）、`LongBench-v2 short`（`30`）、`Video MP4 Temporal`（`4`）。*
+*§单遍 `pass@1` 逐题配对，含 `medium` 档 `BFCL v4 Live`（`76`）、`IFBench`（`50`）、`GPQA Diamond`（`40`）、`LiveCodeBench v6`（`40`）、`AIME 2026`（`30`）与 `xhigh` 档 `RULER 32K/64K/112K`（`36`）、`LongBench-v2 short`（`30`）、`Video MP4 Temporal`（`4`）。`FP8` 嵌入表与本地 NUMA 主机 KV 配置参考 [`Qwen/Qwen3.8-Flash-Next-FP8`](https://huggingface.co/Qwen/Qwen3.8-Flash-Next-FP8)、`llm-compressor#3469` 及 `vLLM` 官方 CPU KV 卸载文档。*
 
 ## 逐题配对精度评测（`128K` 上下文窗口，`0` 截断）
 
@@ -44,19 +44,21 @@
 
 *\*官方 16 位浮点得分引自 [`Qwen/Qwen3.8-Flash-Next`](https://huggingface.co/Qwen/Qwen3.8-Flash-Next) 模型卡（多遍均值 `avg@K`；`—` 为未公布）。两列 W4A16 均在相同 `EvalScope` 单遍 `pass@1` 设置下逐题配对评测。†官方 `90.6%` 为全量 `MathVision` 无代码解释器得分。‡含 `BFCL v4 Live`（`62/76` 对 `62/76`）、`IFBench` 严格口径（`42/50` 对 `41/50`）、`GPQA Diamond`（`35/40` 对 `37/40`）、`LiveCodeBench`（`39/40` 对 `39/40`）与 `AIME 2026`（`27/30` 对 `25/30`）。*
 
-## 统一测试条件下的吞吐与 GPU 能耗实测
+## 严格同并发下的吞吐、TPOT 与 GPU 能耗实测
 
-**实测硬件与运行配置**：`1 × NVIDIA A100-PCIE-80GB`（NVML `1 Hz` 硬件累积能耗）、双路 Xeon 8358P（绑定本地 NUMA 内存，`95.37 GiB` 16 位 N-gram 嵌入表驻留主机锁页内存 + `128 GiB` 主机键值缓存）、原生 `vLLM v0.35.0`、`128K` 多模态开启、`--mamba-ssm-cache-dtype float32`、`0 GiB` 专家卸载、`reasoning_effort="xhigh"`。
+**实测硬件与运行配置**：`1 × NVIDIA A100-PCIE-80GB`（NVML 硬件累积能耗）、双路 Xeon 8358P（绑定本地 NUMA 内存，`95.37 GiB` 16 位 N-gram 嵌入表驻留主机锁页内存 + `128 GiB` 主机键值缓存）、原生 `vLLM v0.35.0`、`128K` 多模态开启、`--mamba-ssm-cache-dtype float32`、`0 GiB` 专家卸载、`reasoning_effort="xhigh"`。每行左右两侧客户端并发 `bs` 与提示词完全相同：
 
-| 评测负载与题数（`reasoning_effort="xhigh"`） | `Intel` W4A16（无 MTP：`bs` · `tok/s` · `TPOT` · `J/tok`） | **`GDN8Calib-FP32-MTPW4`（4 位 MTP-3：`bs` · `tok/s` · `TPOT` · `J/tok`）** | MTP 接受率（`tau`） | 相对变化（吞吐 / GPU 能耗） |
-|---|---|---|---:|---|
-| `RULER`（`32K / 64K / 112K`，`36`）¶ | `bs=1` · `71.7 tok/s` · `—` · `—`（耗时 `73.8 min`） | **`bs=1` · `140.2 tok/s` · `—` · `2.03 J/tok`**（耗时 `33.5 min`） | — | **`+95.5%` / `—`** |
-| `MathVision testmini`（`304`） | `bs=5` · `285.5` · `17.5 ms` · `1.02 J/tok` | **`bs=6` · `418.5` · `8.59 ms` · `0.710 J/tok`** | `52.1%` (`2.56`) | **`+46.6%` / `-30.1%`** |
-| `IFEval`（`541`） | `bs=6` · `297.3` · `17.5 ms` · `0.981 J/tok` | **`bs=8` · `416.9` · `16.2 ms` · `0.707 J/tok`** | `49.5%` (`2.48`) | **`+40.2%` / `-27.9%`** |
-| `AIME 2025 + AIME 2026`（`60`） | `bs=6` · `233.0` · `17.5 ms` · `1.21 J/tok` | **`bs=3` · `276.0` · `5.77 ms` · `1.07 J/tok`** | `47.8%` (`2.43`) | **`+18.5%` / `-11.5%`** |
-| `GPQA Diamond + LiveCodeBench v6`（`373`） | `bs=4` · `241.1` · `17.5 ms` · `1.18 J/tok` | **`bs=3` · `244.0` · `10.4 ms` · `1.20 J/tok`** | `42.8%` (`2.29`) | `+1.2%` / `+1.3%` |
-| `RealWorldQA`（`765`） | `bs=8` · `380.1` · `17.5 ms` · `0.778 J/tok` | **`bs=8` · `373.3` · `10.7 ms` · `0.795 J/tok`** | `49.2%` (`2.48`) | `-1.8%` / `+2.2%` |
-| `IFBench`（`300`，高并发对照） | **`bs=10` · `445.7` · `17.8 ms` · `0.664 J/tok`** | `bs=5` · `364.0` · `15.8 ms` · `0.814 J/tok` | `46.9%` (`2.41`) | `-18.3%` / `+22.6%` |
+| 负载与相同并发（`reasoning_effort="xhigh"`） | `Intel` W4A16（无 MTP：`tok/s` · `TPOT` · `J/tok`） | **`GDN8Calib-FP32-MTPW4`（4 位 MTP-3：`tok/s` · `TPOT` · `J/tok`）** | 同并发变化（吞吐 / TPOT / 能耗） |
+|---|---|---|---|
+| `RULER`（`32K / 64K / 112K`，`bs=1`，`36`）¶ | `71.7 tok/s` · `—` · `—`（耗时 `73.8 min`） | **`140.2 tok/s` · `—` · `2.03 J/tok`**（耗时 `33.5 min`） | **`+95.5%` / `—` / `—`** |
+| `IFBench` 真实题（`bs=1`） | `78.7` · `12.55 ms` · `3.32 J/tok` | **`138.7` · `7.07 ms` · `2.06 J/tok`** | **`+76.2%` / `-43.7%` / `-38.0%`** |
+| `STEM` 推理（`bs=1` / `bs=4` / `bs=6`） | `78.3` / `233.8` / `332.1 tok/s` | **`124.5` / `333.4` / `423.1 tok/s`** | **`+59.1%` / `+42.6%` / `+27.4%`** |
+| `IFBench` 真实题（`bs=4`） | `247.1` · `15.89 ms` · `1.16 J/tok` | **`335.8` · `10.55 ms` · `0.883 J/tok`** | **`+35.9%` / `-33.6%` / `-24.1%`** |
+| `IFBench` 真实题（`bs=8`） | `372.4` · `19.67 ms` · `0.770 J/tok` | **`404.0` · `12.48 ms` · `0.729 J/tok`** | **`+8.5%` / `-36.6%` / `-5.3%`** |
+| `RealWorldQA`（`bs=8`，`765` 题） | `380.1` · `17.5 ms` · `0.778 J/tok` | `373.3` · **`10.7 ms`** · `0.795 J/tok` | `-1.8%` / **`-38.8%`** / `+2.2%` |
+| `STEM` 推理（`bs=8`） | `410.2` · `19.08 ms` · `0.726 J/tok` | `394.7` · **`13.66 ms`** · `0.737 J/tok` | `-3.8%` / **`-28.4%`** / `+1.4%` |
+| `IFBench` 真实题（`bs=10`）‖ | `444.1` · `20.25 ms` · `0.670 J/tok` | `424.5` · **`12.48 ms`** · `0.696 J/tok` | `-4.4%` / **`-38.4%`** / `+3.8%` |
+| `STEM` 推理（`bs=10`）‖ | `481.5` · `20.34 ms` · `0.623 J/tok` | `384.0` · **`12.90 ms`** · `0.771 J/tok` | `-20.2%` / **`-36.6%`** / `+23.8%` |
 
 ## 快速开始
 
@@ -79,4 +81,4 @@ docker compose -f "$DELTA/deploy/compose.a100_80gb_128k_mm_gdn8calib_mtpw4.yaml"
 docker update --cpuset-mems "$QWEN38_NUMA_MEM_NODE" qwen38-vllm && docker start qwen38-vllm
 ```
 
-- **使用提示与许可协议**：¶`RULER` 对照组运行于 `1 Hz` NVML 采集接入前。`1–8` 路并发保持静态 `MTP-3`（动态步数表在 80 GB 显存下因多套运行图显存与切换开销实测降速 `45.9%–56.1%`）；纯文档问答轮次请不传 `tools` 或传入 `tool_choice="none"`（上游 `vLLM` [#57541](https://github.com/vllm-project/vllm/issues/57541)）。校验见 [`SHA256SUMS`](SHA256SUMS)，溯源见 [`DERIVATION.txt`](DERIVATION.txt)。权重遵循 **[Qwen Community License 1.0](LICENSE)**，`tools/` 与 [`walle2077/qwen38-flash-quant`](https://github.com/walle2077/qwen38-flash-quant) 采用 **[Apache-2.0](tools/LICENSE-Apache-2.0)** 许可；联系邮箱：[hel978961@gmail.com](mailto:hel978961@gmail.com)。
+- **使用提示与许可协议**：¶`RULER` 对照组运行于 `1 Hz` NVML 采集接入前。‖`bs=10` 下无 MTP 的 `Intel` 启用 `--max-num-seqs 16`，4 位 `MTP-3` 为 `--max-num-seqs 8`。`FP8` 嵌入表与本地 NUMA 主机 KV 实践参考 `Qwen/Qwen3.8-Flash-Next-FP8`、`llm-compressor#3469` 与 `vLLM` 文档。`1–8` 路并发保持静态 `MTP-3`（动态步数表在 80 GB 显存下实测降速 `45.9%–56.1%`）；纯文档问答轮次请不传 `tools` 或传入 `tool_choice="none"`（上游 `vLLM` [#57541](https://github.com/vllm-project/vllm/issues/57541)）。校验见 [`SHA256SUMS`](SHA256SUMS)，溯源见 [`DERIVATION.txt`](DERIVATION.txt)。权重遵循 **[Qwen Community License 1.0](LICENSE)**，`tools/` 与 [`walle2077/qwen38-flash-quant`](https://github.com/walle2077/qwen38-flash-quant) 采用 **[Apache-2.0](tools/LICENSE-Apache-2.0)** 许可；联系邮箱：[hel978961@gmail.com](mailto:hel978961@gmail.com)。
