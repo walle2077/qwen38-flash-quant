@@ -109,11 +109,12 @@ def main() -> None:
         from modelscope.hub.errors import InvalidParameter, RequestError
         from requests.exceptions import HTTPError
 
-        token_getter = (
-            getattr(ModelScopeConfig, "get_git_token", None)
-            or ModelScopeConfig.get_token
+        cookies = ModelScopeConfig.get_cookies() or []
+        saved_ms_token = next(
+            (c.value for c in cookies if getattr(c, "name", None) == "m_session_id"),
+            None,
         )
-        token = os.environ.get("MODELSCOPE_API_TOKEN") or token_getter()
+        token = os.environ.get("MODELSCOPE_API_TOKEN") or saved_ms_token
         if not token:
             raise RuntimeError(
                 "Authenticate via `modelscope login` or set MODELSCOPE_API_TOKEN before uploading to ModelScope."
