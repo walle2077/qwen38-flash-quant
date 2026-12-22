@@ -436,6 +436,7 @@ FORBIDDEN_PUBLIC_DOC_PATTERNS = [
     r"原版",
     r"正式版",
     r"国内|国外|海外|境内|境外",
+    r"STEM\s*(?:推理|reasoning)",
 ]
 
 

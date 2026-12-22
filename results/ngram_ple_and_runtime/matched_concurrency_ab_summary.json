@@ -1,6 +1,10 @@
 {
   "engine": "vLLM v0.35.0",
   "gpu": "Single NVIDIA A100 80GB PCIe (local NUMA binding, 95.37 GiB BF16 N-gram table + 128 GiB host KV, 128K multimodal, float32 GDN state, 0 GiB expert offload)",
+  "prompt_sources": {
+    "stem_xhigh_768tok": "Custom 16-prompt fixed-length microbenchmark (BENCH_PROMPTS_16 in eval/run_ple_and_runtime_matrix.py, max_tokens=768, reasoning_effort=xhigh)",
+    "ifbench_real_xhigh_1024tok": "20 real prompts from public IFBench (max_tokens=1024, reasoning_effort=xhigh)"
+  },
   "intel_w4a16_nomtp_maxseq16": {
     "stem_xhigh_768tok": {
       "c=1": {

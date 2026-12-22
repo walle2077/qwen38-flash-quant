@@ -28,7 +28,7 @@ File `model-00016-of-00017.safetensors` stores the `51.20B` Layer-2 N-gram `per_
 | **128 GiB** (no fast NVMe) | Local `NVFP4` (`21.30 dB` SNR) | `26.8 + 32 GiB` | **`93.5 GiB`** | `140,871` | `145.1` | `365.8` | `3.5262` (`+0.46%`) | `83.66%` | `0.8450` |
 | **64–96 GiB** + NVMe | BF16 on SSD (`disk_offload` + `lazy`) | `95.4 SSD + 32 GiB` | **`40.9 GiB`** | **`143,321`** | `131.7`¶ | `340.1`¶ | `3.5101` (`0.00%`) | `84.31%` | identical |
 
-*§Throughput columns measure `768`-token `xhigh` generation (¶SSD `disk_offload` measured after `POSIX_FADV_DONTNEED` cache eviction). `80K` PPL covers `191,902` tokens (`96.18%` / `95.31%` top-1 agreement for `FP8` / `NVFP4`). `306`-item paired `pass@1` covers `BFCL v4 Live` (`76`), `IFBench` (`50`), `GPQA Diamond` (`40`), `LiveCodeBench v6` (`40`), and `AIME 2026` (`30`) at `medium`, plus `RULER 32K/64K/112K` (`36`), `LongBench-v2 short` (`30`), and `Video MP4 Temporal` (`4`) at `xhigh` (`258`, `251`, and `256` correct out of `306` for BF16, `FP8`, and `NVFP4`). `FP8` N-gram table and NUMA-local host KV offloading follow [`Qwen/Qwen3.8-Flash-Next-FP8`](https://huggingface.co/Qwen/Qwen3.8-Flash-Next-FP8), `llm-compressor#3469`, and `vLLM` CPU KV offload docs.*
+*§Throughput columns measure `768`-token `xhigh` generation on the custom 16-prompt bench ([`eval/run_ple_and_runtime_matrix.py`](eval/run_ple_and_runtime_matrix.py); ¶SSD `disk_offload` measured after `POSIX_FADV_DONTNEED` cache eviction). `80K` PPL covers `191,902` tokens (`96.18%` / `95.31%` top-1 agreement for `FP8` / `NVFP4`). `306`-item paired `pass@1` covers `BFCL v4 Live` (`76`), `IFBench` (`50`), `GPQA Diamond` (`40`), `LiveCodeBench v6` (`40`), and `AIME 2026` (`30`) at `medium`, plus `RULER 32K/64K/112K` (`36`), `LongBench-v2 short` (`30`), and `Video MP4 Temporal` (`4`) at `xhigh` (`258`, `251`, and `256` correct out of `306` for BF16, `FP8`, and `NVFP4`). `FP8` N-gram table and NUMA-local host KV offloading follow [`Qwen/Qwen3.8-Flash-Next-FP8`](https://huggingface.co/Qwen/Qwen3.8-Flash-Next-FP8), `llm-compressor#3469`, and `vLLM` CPU KV offload docs.*
 
 ## Paired Accuracy Evaluation (`128K` Context Window, `0` Truncations)
 
@@ -76,18 +76,18 @@ All accuracy columns below use a uniform **0–100% scale** (`pass@1` paired eva
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | `RULER` (`32K–112K`, `N=36`)¶ | `1` | `71.7` | **`140.2`** | **`+95.5%`** | — | — | — | **`2.03`** | — |
 | `IFBench` real prompts (`1024`-tok cap) | `1` | `78.7` | **`138.7`** | **`+76.2%`** | `12.55` | **`7.07`** | `3.32` | **`2.06`** | **`-38.0%`** |
-| `STEM` reasoning (`768`-tok cap) | `1` | `78.3` | **`124.5`** | **`+59.1%`** | `12.54` | **`7.99`** | `2.93` | **`1.91`** | **`-34.7%`** |
-| `STEM` reasoning (`768`-tok cap) | `2` | `132.9` | **`207.7`** | **`+56.3%`** | `13.87` | **`8.56`** | `1.78` | **`1.25`** | **`-29.4%`** |
-| `STEM` reasoning (`768`-tok cap) | `4` | `233.8` | **`333.4`** | **`+42.6%`** | `15.90` | **`11.36`** | `1.14` | **`0.88`** | **`-22.9%`** |
+| Custom 16-prompt bench (`768`-tok cap) | `1` | `78.3` | **`124.5`** | **`+59.1%`** | `12.54` | **`7.99`** | `2.93` | **`1.91`** | **`-34.7%`** |
+| Custom 16-prompt bench (`768`-tok cap) | `2` | `132.9` | **`207.7`** | **`+56.3%`** | `13.87` | **`8.56`** | `1.78` | **`1.25`** | **`-29.4%`** |
+| Custom 16-prompt bench (`768`-tok cap) | `4` | `233.8` | **`333.4`** | **`+42.6%`** | `15.90` | **`11.36`** | `1.14` | **`0.88`** | **`-22.9%`** |
 | `IFBench` real prompts (`1024`-tok cap) | `4` | `247.1` | **`335.8`** | **`+35.9%`** | `15.89` | **`10.55`** | `1.16` | **`0.88`** | **`-24.1%`** |
-| `STEM` reasoning (`768`-tok cap) | `6` | `332.1` | **`423.1`** | **`+27.4%`** | `17.65` | **`13.32`** | `0.89` | **`0.69`** | **`-22.8%`** |
+| Custom 16-prompt bench (`768`-tok cap) | `6` | `332.1` | **`423.1`** | **`+27.4%`** | `17.65` | **`13.32`** | `0.89` | **`0.69`** | **`-22.8%`** |
 | `IFBench` real prompts (`1024`-tok cap) | `8` | `372.4` | **`404.0`** | **`+8.5%`** | `19.67` | **`12.48`** | `0.77` | **`0.73`** | **`-5.3%`** |
 | `RealWorldQA` multimodal (`N=765`) | `8` | `380.1` | `373.3` | `-1.8%` | `17.50` | **`10.70`** | `0.78` | `0.80` | `+2.2%` |
-| `STEM` reasoning (`768`-tok cap) | `8` | `410.2` | `394.7` | `-3.8%` | `19.08` | **`13.66`** | `0.73` | `0.74` | `+1.4%` |
+| Custom 16-prompt bench (`768`-tok cap) | `8` | `410.2` | `394.7` | `-3.8%` | `19.08` | **`13.66`** | `0.73` | `0.74` | `+1.4%` |
 | `IFBench` real prompts (`1024`-tok cap)‖ | `10` | `444.1` | `424.5` | `-4.4%` | `20.25` | **`12.48`** | `0.67` | `0.70` | `+3.8%` |
-| `STEM` reasoning (`768`-tok cap)‖ | `10` | `481.5` | `384.0` | `-20.2%` | `20.34` | **`12.90`** | `0.62` | `0.77` | `+23.8%` |
+| Custom 16-prompt bench (`768`-tok cap)‖ | `10` | `481.5` | `384.0` | `-20.2%` | `20.34` | **`12.90`** | `0.62` | `0.77` | `+23.8%` |
 
-*¶The standalone `RULER` client does not emit per-token `TPOT`, and its baseline run predated 1 Hz NVML attach (`73.8 → 33.5 min`). ‖At `bs=10`, no-MTP `Intel` runs `--max-num-seqs 16` (`10` active requests) while 4-bit `MTP-3` caps active slots at `--max-num-seqs 8` on 80 GB VRAM (`2` queued). Full 2,725-evaluation campaign energy (`17.02` active hours, `17,458,319` tokens): mean `285.0 tok/s`, `4.997 kWh` GPU (`1.030 J/tok`), `4.050 kWh` dual-socket Xeon CPU, `1.079 kWh` DRAM. Disable `--speculative-config` for `>= 10` offline throughput batches; dynamic `num_speculative_tokens_per_batch_size` regressed throughput by `45.9%–56.1%`, so static `MTP-3` stays default.*
+*Custom 16-prompt bench uses 16 hand-written fixed-length math/algorithm prompts (`BENCH_PROMPTS_16` in [`eval/run_ple_and_runtime_matrix.py`](eval/run_ple_and_runtime_matrix.py), `max_tokens=768`, `xhigh`); `RULER`, `IFBench`, and `RealWorldQA` use public benchmark prompts. ¶The standalone `RULER` client does not emit per-token `TPOT`, and its baseline run predated 1 Hz NVML attach (`73.8 → 33.5 min`). ‖At `bs=10`, no-MTP `Intel` runs `--max-num-seqs 16` (`10` active requests) while 4-bit `MTP-3` caps active slots at `--max-num-seqs 8` on 80 GB VRAM (`2` queued). Full 2,725-evaluation campaign energy (`17.02` active hours, `17,458,319` tokens): mean `285.0 tok/s`, `4.997 kWh` GPU (`1.030 J/tok`), `4.050 kWh` dual-socket Xeon CPU, `1.079 kWh` DRAM. Disable `--speculative-config` for `>= 10` offline throughput batches; dynamic `num_speculative_tokens_per_batch_size` regressed throughput by `45.9%–56.1%`, so static `MTP-3` stays default.*
 
 ## Quick Start
 
