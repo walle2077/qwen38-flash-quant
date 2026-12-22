@@ -81,6 +81,6 @@ docker start qwen38-vllm
 - **仓库目录**：`src/qwen38_quant/`（4 位 MTP 与 `bfloat16` 比例尺 GPTQ 8 位混合注意力导出）· `deploy/`（A100 80GB 与 H20/H100-NVL Docker Compose 配置）· `eval/`（80K 对数概率、570K 词元键值缓存换出召回校验、1 Hz 遥测与 McNemar 统计）· `releases/`（双语模型卡、`SHA256SUMS` 与上传脚本）· `results/`（评测结果 JSON）。
 - **部署注意事项**：(1) 使用硬链接（`ln -f`）而非指向容器挂载目录外部的软链接组装模型目录，并在 `docker start` 前绑定本地 NUMA 内存节点；(2) 仅在 `>= 8–10` 并发短提示词离线批处理时移除 `--speculative-config`；(3) 纯文档问答轮次请不传 `tools` 或传入 `tool_choice="none"`（上游 `vLLM` [#57541](https://github.com/vllm-project/vllm/issues/57541)）。
 
-## 许可协议
+## 许可协议与联系方式
 
-本仓代码与脚本采用 [Apache-2.0](LICENSE) 许可；量化衍生权重遵循上游 [Qwen Community License 1.0](releases/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4/LICENSE)。
+本仓代码与脚本采用 [Apache-2.0](LICENSE) 许可；量化衍生权重遵循上游 [Qwen Community License 1.0](releases/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4/LICENSE)。联系邮箱：[hel978961@gmail.com](mailto:hel978961@gmail.com)。

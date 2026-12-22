@@ -85,7 +85,8 @@ vllm serve "$MODEL" \
   --reasoning-parser qwen3 --enable-auto-tool-choice --tool-call-parser qwen3_coder
 ```
 
-## Reproducibility & License
+## Reproducibility, License & Contact
 
 - Regenerate from base (~15 s on 1 GPU): `python3 tools/quantize_mtp_mse_w4a16.py --source-dir "$BASE" --delta-dir "$DELTA" --overlay-dir "$MODEL"`. Checksums: [`SHA256SUMS`](SHA256SUMS) · Provenance: [`DERIVATION.txt`](DERIVATION.txt) · Benchmark details: [`evidence/`](evidence/).
 - **License**: Weights and configuration derivatives inherit **[Qwen Community License 1.0](LICENSE)** from [`Qwen/Qwen3.8-Flash-Next`](https://huggingface.co/Qwen/Qwen3.8-Flash-Next) and [`Intel/Qwen3.8-Flash-Next-W4A16-AutoRound`](https://huggingface.co/Intel/Qwen3.8-Flash-Next-W4A16-AutoRound). `tools/quantize_mtp_mse_w4a16.py` and companion tooling at [`walle2077/qwen38-flash-quant`](https://github.com/walle2077/qwen38-flash-quant) are licensed under **[Apache-2.0](tools/LICENSE-Apache-2.0)**.
+- **Contact**: [hel978961@gmail.com](mailto:hel978961@gmail.com).

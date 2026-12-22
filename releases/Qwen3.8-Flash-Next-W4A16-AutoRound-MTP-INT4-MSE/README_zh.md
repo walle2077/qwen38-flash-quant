@@ -61,7 +61,8 @@ vllm serve "$MODEL" \
   --reasoning-parser qwen3 --enable-auto-tool-choice --tool-call-parser qwen3_coder
 ```
 
-## 复现与许可
+## 复现、许可与联系方式
 
 - 从基础权重重新导出（单张 GPU 约 15 秒）：`python3 tools/quantize_mtp_mse_w4a16.py --source-dir "$BASE" --delta-dir "$DELTA" --overlay-dir "$MODEL"`。校验清单见 [`SHA256SUMS`](SHA256SUMS)，派生记录见 [`DERIVATION.txt`](DERIVATION.txt)，分项基准记录见 [`evidence/`](evidence/)。
 - **许可协议**：权重与配置文件继承上游 **[Qwen Community License 1.0](LICENSE)**；`tools/quantize_mtp_mse_w4a16.py` 及配套代码仓库 [`walle2077/qwen38-flash-quant`](https://github.com/walle2077/qwen38-flash-quant) 采用 **[Apache-2.0](tools/LICENSE-Apache-2.0)** 许可。
+- **联系邮箱**：[hel978961@gmail.com](mailto:hel978961@gmail.com)。

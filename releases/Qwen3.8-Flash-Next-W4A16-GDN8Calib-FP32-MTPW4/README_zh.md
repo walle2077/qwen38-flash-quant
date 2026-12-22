@@ -86,4 +86,4 @@ docker start qwen38-vllm
 ```
 
 - **使用提示**：(1) `1–6` 路交互/Agent 与长上下文负载保持开启 `MTP-3`；仅在 `>= 8–10` 并发短提示词离线批处理时移除 `--speculative-config`。(2) 纯文档问答轮次请不传 `tools` 或传入 `tool_choice="none"`（上游 `vLLM` [#57541](https://github.com/vllm-project/vllm/issues/57541)）。
-- **校验与许可**：文件校验见 [`SHA256SUMS`](SHA256SUMS)，派生溯源见 [`DERIVATION.txt`](DERIVATION.txt)。权重遵循 **[Qwen Community License 1.0](LICENSE)**，配套代码仓库 [`walle2077/qwen38-flash-quant`](https://github.com/walle2077/qwen38-flash-quant) 采用 **Apache-2.0** 许可。
+- **校验、许可与联系方式**：文件校验见 [`SHA256SUMS`](SHA256SUMS)，派生溯源见 [`DERIVATION.txt`](DERIVATION.txt)。权重遵循 **[Qwen Community License 1.0](LICENSE)**，配套代码仓库 [`walle2077/qwen38-flash-quant`](https://github.com/walle2077/qwen38-flash-quant) 采用 **Apache-2.0** 许可；联系邮箱：[hel978961@gmail.com](mailto:hel978961@gmail.com)。

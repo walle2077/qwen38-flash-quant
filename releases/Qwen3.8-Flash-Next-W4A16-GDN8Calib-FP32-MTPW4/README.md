@@ -111,4 +111,4 @@ docker start qwen38-vllm
 ```
 
 - **Notes**: (1) Keep `MTP-3` for `1–6` interactive/agent streams or long context; remove `--speculative-config` only for `>= 8–10` concurrent short-prompt offline batch jobs. (2) Omit `tools` or pass `tool_choice="none"` on documentation-only turns (`vLLM` [#57541](https://github.com/vllm-project/vllm/issues/57541)).
-- **Provenance & License**: Checksums in [`SHA256SUMS`](SHA256SUMS) · Lineage in [`DERIVATION.txt`](DERIVATION.txt). Weights inherit **[Qwen Community License 1.0](LICENSE)**; companion tooling/configs at [`walle2077/qwen38-flash-quant`](https://github.com/walle2077/qwen38-flash-quant) are under **Apache-2.0**.
+- **Provenance, License & Contact**: Checksums in [`SHA256SUMS`](SHA256SUMS) · Lineage in [`DERIVATION.txt`](DERIVATION.txt). Weights inherit **[Qwen Community License 1.0](LICENSE)**; companion tooling/configs at [`walle2077/qwen38-flash-quant`](https://github.com/walle2077/qwen38-flash-quant) are under **Apache-2.0** · Contact: [hel978961@gmail.com](mailto:hel978961@gmail.com).

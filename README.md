@@ -81,6 +81,6 @@ docker start qwen38-vllm
 - **Layout**: `src/qwen38_quant/` (MSE MTP-4 & BF16-scale GPTQ W8 exporters) · `deploy/` (A100 80GB & H20/H100-NVL Compose files) · `eval/` (80K logprob, 570K KV-eviction check, 1Hz telemetry & McNemar scripts) · `releases/` (bilingual model cards, `SHA256SUMS`, uploader) · `results/` (benchmark JSONs).
 - **Deployment Notes**: (1) Assemble overlays with hardlinks (`ln -f`), not external symlinks, and bind NUMA memory before `docker start`; (2) disable `--speculative-config` only for `>= 8–10` concurrent short-prompt offline batch jobs; (3) omit `tools` or pass `tool_choice="none"` on documentation-only turns (`vLLM` [#57541](https://github.com/vllm-project/vllm/issues/57541)).
 
-## License
+## License & Contact
 
-Code and scripts: [Apache-2.0](LICENSE). Quantized weight derivatives: [Qwen Community License 1.0](releases/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4/LICENSE).
+Code and scripts: [Apache-2.0](LICENSE). Quantized weight derivatives: [Qwen Community License 1.0](releases/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4/LICENSE). Contact: [hel978961@gmail.com](mailto:hel978961@gmail.com).
