@@ -27,7 +27,7 @@ tags:
 
 **English** | [简体中文](README_zh.md) · **Code & Benchmarks**: [GitHub (`walle2077/qwen38-flash-quant`)](https://github.com/walle2077/qwen38-flash-quant) · **Mirrors**: [HuggingFace](https://huggingface.co/nh567/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4) · [ModelScope](https://modelscope.cn/models/QoHpKY/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4)
 
-> **Delta overlay for 80 GB GPU `128K` multimodal serving**: Includes an optional pre-converted `FP8` N-gram embedding table (`optional_ple_fp8/`, `47.68 GiB`), so `>= 192 GiB` hosts need only `1.24 GiB` (`model-00017-of-00017.safetensors` + tokenizer) from [`Intel/Qwen3.8-Flash-Next-W4A16-AutoRound`](https://huggingface.co/Intel/Qwen3.8-Flash-Next-W4A16-AutoRound) (`revision 4c67bf686b7f7fd386bae6b07ab59e8ff1d5b897`) for a `115.2 GiB` total download. For 16-bit BF16 (`64–96 GiB` NVMe / `>= 262 GiB`) or local `NVFP4`, exclude `optional_ple_fp8/*` and pull `model-00016/00017` (`162.9 GiB` total, saving `72.2 GiB` vs full upstream download).
+> **Delta overlay for 80 GB GPU `128K` multimodal serving**: Default assembly pairs this delta with the upstream BF16 `model-00016-of-00017.safetensors` / `model-00017-of-00017.safetensors` from [`Intel/Qwen3.8-Flash-Next-W4A16-AutoRound`](https://huggingface.co/Intel/Qwen3.8-Flash-Next-W4A16-AutoRound) (`revision 4c67bf686b7f7fd386bae6b07ab59e8ff1d5b897`, `162.9 GiB` total, saving `72.2 GiB` vs full upstream download) and matches the `2,725`-evaluation accuracy table (`>= 262 GiB` host RAM or `64–96 GiB` NVMe `disk_offload`). For `192–256 GiB` hosts or a smaller `115.2 GiB` download, the repo also bundles an optional script-converted `FP8` N-gram table (`optional_ple_fp8/`, `47.68 GiB`, needing only `1.24 GiB` from Intel; verified on `191,902`-token 80K PPL and `306`-item subset).
 > - **VRAM**: `67.80 GiB` loaded (`7.10–7.33 GiB` = `135,971–143,321` GPU KV tokens, `0 GiB` PCIe expert offload; fits inside A100 80GB `79.25 GiB` usable VRAM with `0` overflow).
 > - **Host RAM**: Supports **`40.9 GiB`** (NVMe `disk_offload`), **`93.5 GiB`** (`NVFP4` N-gram table), **`170.2 GiB`** (`FP8` N-gram table), or `266.6 GiB` (default BF16 N-gram table + `128 GiB` host KV).
 
@@ -40,12 +40,12 @@ Measured under identical serving conditions (`1 × NVIDIA A100 80GB PCIe`, stock
 
 | Host RAM Tier | 51.2B N-gram Table Mode | Table + Host KV | Container RAM | GPU KV Tokens | `bs=1` (`tok/s`) | `bs=8` (`tok/s`) | `80K` PPL (`Δ`) | `306`-Item Acc§ | McNemar `p` |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| **≥ 262 GiB** (320–384 rec.) | Default BF16 (`cpu_offload`) | `95.4 + 128 GiB` | `266.6 GiB` | `135,971` | `136.5` | `349.5` | `3.5101` (base) | `84.31%` | baseline |
-| **≥ 192 GiB** (faster / larger KV) | Pre-converted `optional_ple_fp8/` or local `FP8` | `47.7 + 64 GiB` | **`170.2 GiB`** | `139,646` | **`150.0`** | **`367.4`** | **`3.5117`** (`+0.04%`) | `82.03%` | `0.3105` |
+| **≥ 262 GiB** (320–384 rec., 2,725-eval base) | Default BF16 (`cpu_offload`) | `95.4 + 128 GiB` | `266.6 GiB` | `135,971` | `136.5` | `349.5` | `3.5101` (base) | `84.31%` | baseline |
+| **≥ 192 GiB** (half table RAM / larger KV) | Optional `optional_ple_fp8/` or local `FP8` | `47.7 + 64 GiB` | **`170.2 GiB`** | `139,646` | `150.0` | `367.4` | `3.5117` (`+0.04%`) | `82.03%` | `0.3105` |
 | **128 GiB** (no fast NVMe) | Local `NVFP4` (`tools/quantize_ngram_ple.py`) | `26.8 + 32 GiB` | **`93.5 GiB`** | `140,871` | `145.1` | `365.8` | `3.5262` (`+0.46%`) | `83.66%` | `0.8450` |
 | **64–96 GiB** + NVMe | BF16 on SSD (`disk_offload` + `lazy`) | `95.4 SSD + 32 GiB` | **`40.9 GiB`** | **`143,321`** | `131.7`¶ | `340.1`¶ | `3.5101` (`0.00%`) | `84.31%` | identical |
 
-*§Throughput columns measure `Synthetic Decode (768 tok)` at `xhigh` (16 preset technical prompts in `eval/run_ple_and_runtime_matrix.py`; ¶SSD `disk_offload` measured after `POSIX_FADV_DONTNEED` cache eviction). `80K` PPL covers `191,902` tokens (`96.18%` / `95.31%` top-1 agreement for `FP8` / `NVFP4`). `306`-item paired `pass@1` covers `BFCL v4 Live` (`76`), `IFBench` (`50`), `GPQA Diamond` (`40`), `LiveCodeBench v6` (`40`), and `AIME 2026` (`30`) at `medium`, plus `RULER 32K/64K/112K` (`36`), `LongBench-v2 short` (`30`), and `Video MP4 Temporal` (`4`) at `xhigh` (`258`, `251`, and `256` correct out of `306` for BF16, `FP8`, and `NVFP4`).*
+*§Throughput columns run the first `bs` prompts from `16` preset technical prompts (`BENCH_PROMPTS_16` in `eval/run_ple_and_runtime_matrix.py`, `max_tokens=768`, `xhigh`; `bs=1` is a single request). Mean per-step decode latency is unchanged between BF16 and `FP8` (`bs=1`: `16.48` vs `16.49 ms/step`; `bs=8`: `25.58` vs `25.98 ms/step`); higher raw `tok/s` on `FP8`/`NVFP4` reflects single-run `MTP-3` acceptance variance (`45.4% → 54.2%` at `bs=1`), and on the 20-prompt `medium` batch (`90%–91%` acceptance) `FP8` is slightly below BF16 (`619.9` vs `635.7 tok/s` at `bs=8`). ¶SSD `disk_offload` measured after `POSIX_FADV_DONTNEED` cache eviction. `80K` PPL covers `191,902` tokens (`96.18%` / `95.31%` top-1 agreement for `FP8` / `NVFP4`). `306`-item paired `pass@1` covers `BFCL v4 Live` (`76`), `IFBench` (`50`), `GPQA Diamond` (`40`), `LiveCodeBench v6` (`40`), and `AIME 2026` (`30`) at `medium`, plus `RULER 32K/64K/112K` (`36`), `LongBench-v2 short` (`30`), and `Video MP4 Temporal` (`4`) at `xhigh` (`258`, `251`, and `256` correct out of `306` for BF16, `FP8`, and `NVFP4`). The `2,725`-evaluation accuracy table below uses the default BF16 table; `optional_ple_fp8/` is converted from the upstream `Intel` BF16 shard with a 41-point MSE global scale in the native `vLLM` `F8_E4M3` layout also used by [`Qwen/Qwen3.8-Flash-Next-FP8`](https://huggingface.co/Qwen/Qwen3.8-Flash-Next-FP8) (`amax/448`). Consistent with `llm-compressor#3469`, table compression lowers host RAM without speeding up decode steps.*
 
 ## Paired Accuracy Evaluation (`128K` Context Window, `0` Truncations)
 
@@ -108,15 +108,15 @@ All accuracy columns below are reported on a uniform **0–100% scale** (`pass@1
 set -euo pipefail
 BASE=/models/qwen38-base DELTA=/models/qwen38-gdn8calib-delta MODEL=/models/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4
 
-# 1. Recommended (>= 192 GiB RAM, 115.2 GiB total, zero local conversion): download delta + optional_ple_fp8/ + ONLY 1.24 GiB (model-00017 + tokenizer) from Intel
-hf download "${QWEN38_GDN8_DELTA_REPO:-nh567/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4}" --local-dir "$DELTA"
-(cd "$DELTA" && sha256sum -c SHA256SUMS && (cd optional_ple_fp8 && sha256sum -c SHA256SUMS))
+# 1. Default BF16 N-gram table (>= 262 GiB RAM, matches the 2,725-eval table; also supports 64-96 GiB NVMe disk_offload; 162.9 GiB total, -72.2 GiB vs full download)
+hf download "${QWEN38_GDN8_DELTA_REPO:-nh567/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4}" --exclude 'optional_ple_fp8/*' --local-dir "$DELTA"
+(cd "$DELTA" && sha256sum -c SHA256SUMS)
 hf download Intel/Qwen3.8-Flash-Next-W4A16-AutoRound --revision 4c67bf686b7f7fd386bae6b07ab59e8ff1d5b897 \
-  --include 'model-00017*' '*.json' '*.jinja' '*.txt' 'merges*' 'vocab*' 'LICENSE*' --local-dir "$BASE"
-python3 "$DELTA/tools/assemble_overlay.py" --preset gdn8calib-mtpw4 --fp8-ple --base-dir "$BASE" --delta-dir "$DELTA" --output-dir "$MODEL"
+  --include 'model-00016*' 'model-00017*' '*.json' '*.jinja' '*.txt' 'merges*' 'vocab*' 'LICENSE*' --local-dir "$BASE"
+python3 "$DELTA/tools/assemble_overlay.py" --preset gdn8calib-mtpw4 --base-dir "$BASE" --delta-dir "$DELTA" --output-dir "$MODEL"
 
-# 2. Alternative (64-96 GiB NVMe / 128 GiB NVFP4 / >=262 GiB 16-bit BF16, 162.9 GiB total, -72.2 GiB vs full download):
-# Pass `--exclude 'optional_ple_fp8/*'` on step 1, include `'model-00016*'` from Intel, omit `--fp8-ple`;
+# 2. Optional low-RAM FP8 (192-256 GiB RAM, 115.2 GiB total, verified on 80K PPL + 306-item subset):
+# Omit `--exclude 'optional_ple_fp8/*'` and `'model-00016*'` above, verify `(cd "$DELTA/optional_ple_fp8" && sha256sum -c SHA256SUMS)`, and pass `--fp8-ple` to `assemble_overlay.py`;
 # for 128 GiB hosts without fast NVMe, convert locally to NVFP4 (26.82 GiB, requires torch + safetensors):
 # python3 "$DELTA/tools/quantize_ngram_ple.py" --source-dir "$MODEL" --output-dir /models/ple-nvfp4 --format nvfp4 --patch-overlay-dir "$MODEL"
 
@@ -126,4 +126,4 @@ docker compose -f "$DELTA/deploy/compose.a100_80gb_128k_mm_gdn8calib_mtpw4.yaml"
 docker update --cpuset-mems "$QWEN38_NUMA_MEM_NODE" qwen38-vllm && docker start qwen38-vllm
 ```
 
-- **Notes & License**: `Synthetic Decode (768 tok)` uses 16 preset technical/math prompts (`BENCH_PROMPTS_16` in `eval/run_ple_and_runtime_matrix.py`, `max_tokens=768`, `xhigh`); `RULER`, `IFBench`, and `RealWorldQA` use public benchmark prompts. ¶`RULER` baseline ran before 1 Hz NVML attach (`73.8 → 33.5 min`). ‖At `bs=10`, no-MTP `Intel` runs `--max-num-seqs 16` vs `--max-num-seqs 8` for `MTP-3`. `FP8` N-gram table and NUMA-local CPU KV offloading follow `Qwen/Qwen3.8-Flash-Next-FP8`, `llm-compressor#3469`, and `vLLM` docs. Keep static `MTP-3` for `1–8` streams (dynamic `num_speculative_tokens_per_batch_size` regressed throughput `45.9%–56.1%` on 80 GB VRAM); omit `tools` or pass `tool_choice="none"` on doc-only turns (`vLLM` [#57541](https://github.com/vllm-project/vllm/issues/57541)). Checksums: [`SHA256SUMS`](SHA256SUMS) · Lineage: [`DERIVATION.txt`](DERIVATION.txt). Weights: **[Qwen Community License 1.0](LICENSE)** · Tooling (`tools/`, [`walle2077/qwen38-flash-quant`](https://github.com/walle2077/qwen38-flash-quant)): **[Apache-2.0](tools/LICENSE-Apache-2.0)** · Contact: [hel978961@gmail.com](mailto:hel978961@gmail.com).
+- **Notes & License**: `Synthetic Decode (768 tok)` runs the first `bs` prompts from `BENCH_PROMPTS_16` (`eval/run_ple_and_runtime_matrix.py`, `max_tokens=768`, `xhigh`); `RULER`, `IFBench`, and `RealWorldQA` use public benchmark prompts. ¶`RULER` baseline ran before 1 Hz NVML attach (`73.8 → 33.5 min`). ‖At `bs=10`, no-MTP `Intel` runs `--max-num-seqs 16` vs `--max-num-seqs 8` for `MTP-3`. Keep static `MTP-3` for `1–8` streams (dynamic `num_speculative_tokens_per_batch_size` regressed throughput `45.9%–56.1%` on 80 GB VRAM); omit `tools` or pass `tool_choice="none"` on doc-only turns (`vLLM` [#57541](https://github.com/vllm-project/vllm/issues/57541)). Checksums: [`SHA256SUMS`](SHA256SUMS) · Lineage: [`DERIVATION.txt`](DERIVATION.txt). Weights: **[Qwen Community License 1.0](LICENSE)** · Tooling (`tools/`, [`walle2077/qwen38-flash-quant`](https://github.com/walle2077/qwen38-flash-quant)): **[Apache-2.0](tools/LICENSE-Apache-2.0)** · Contact: [hel978961@gmail.com](mailto:hel978961@gmail.com).

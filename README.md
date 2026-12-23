@@ -23,12 +23,12 @@ File `model-00016-of-00017.safetensors` stores the `51.20B` Layer-2 N-gram `per_
 
 | Host RAM Tier | 51.2B N-gram Table Mode | Table + Host KV | Container RAM | GPU KV Tokens | `bs=1` (`tok/s`) | `bs=8` (`tok/s`) | `80K` PPL (`Δ`) | `306`-Item Acc§ | McNemar `p` |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| **≥ 262 GiB** (320–384 rec.) | Default BF16 (`cpu_offload`) | `95.4 + 128 GiB` | `266.6 GiB` | `135,971` | `136.5` | `349.5` | `3.5101` (base) | `84.31%` | baseline |
-| **≥ 192 GiB** (faster / larger KV) | Pre-converted / local `FP8` (`31.56 dB` SNR) | `47.7 + 64 GiB` | **`170.2 GiB`** | `139,646` | **`150.0`** | **`367.4`** | **`3.5117`** (`+0.04%`) | `82.03%` | `0.3105` |
+| **≥ 262 GiB** (320–384 rec., 2,725-eval base) | Default BF16 (`cpu_offload`) | `95.4 + 128 GiB` | `266.6 GiB` | `135,971` | `136.5` | `349.5` | `3.5101` (base) | `84.31%` | baseline |
+| **≥ 192 GiB** (half table RAM / larger KV) | Optional pre-converted / local `FP8` (`31.56 dB` SNR) | `47.7 + 64 GiB` | **`170.2 GiB`** | `139,646` | `150.0` | `367.4` | `3.5117` (`+0.04%`) | `82.03%` | `0.3105` |
 | **128 GiB** (no fast NVMe) | Local `NVFP4` (`21.30 dB` SNR) | `26.8 + 32 GiB` | **`93.5 GiB`** | `140,871` | `145.1` | `365.8` | `3.5262` (`+0.46%`) | `83.66%` | `0.8450` |
 | **64–96 GiB** + NVMe | BF16 on SSD (`disk_offload` + `lazy`) | `95.4 SSD + 32 GiB` | **`40.9 GiB`** | **`143,321`** | `131.7`¶ | `340.1`¶ | `3.5101` (`0.00%`) | `84.31%` | identical |
 
-*§Throughput columns measure `Synthetic Decode (768 tok)` at `xhigh` (16 preset technical prompts in [`eval/run_ple_and_runtime_matrix.py`](eval/run_ple_and_runtime_matrix.py); ¶SSD `disk_offload` measured after `POSIX_FADV_DONTNEED` cache eviction). `80K` PPL covers `191,902` tokens (`96.18%` / `95.31%` top-1 agreement for `FP8` / `NVFP4`). `306`-item paired `pass@1` covers `BFCL v4 Live` (`76`), `IFBench` (`50`), `GPQA Diamond` (`40`), `LiveCodeBench v6` (`40`), and `AIME 2026` (`30`) at `medium`, plus `RULER 32K/64K/112K` (`36`), `LongBench-v2 short` (`30`), and `Video MP4 Temporal` (`4`) at `xhigh` (`258`, `251`, and `256` correct out of `306` for BF16, `FP8`, and `NVFP4`). `FP8` N-gram table and NUMA-local host KV offloading follow [`Qwen/Qwen3.8-Flash-Next-FP8`](https://huggingface.co/Qwen/Qwen3.8-Flash-Next-FP8), `llm-compressor#3469`, and `vLLM` CPU KV offload docs.*
+*§Throughput columns run the first `bs` prompts from `16` preset technical prompts (`BENCH_PROMPTS_16` in [`eval/run_ple_and_runtime_matrix.py`](eval/run_ple_and_runtime_matrix.py), `max_tokens=768`, `xhigh`; `bs=1` is a single request). Mean per-step decode latency is unchanged between BF16 and `FP8` (`bs=1`: `16.48` vs `16.49 ms/step`; `bs=8`: `25.58` vs `25.98 ms/step`); the higher raw `tok/s` on `FP8`/`NVFP4` reflects single-run `MTP-3` acceptance variance (`45.4% → 54.2%` at `bs=1`), and on the 20-prompt `medium` batch (`90%–91%` acceptance) `FP8` is slightly below BF16 (`619.9` vs `635.7 tok/s` at `bs=8`). ¶SSD `disk_offload` measured after `POSIX_FADV_DONTNEED` cache eviction. `80K` PPL covers `191,902` tokens (`96.18%` / `95.31%` top-1 agreement for `FP8` / `NVFP4`). `306`-item paired `pass@1` covers `BFCL v4 Live` (`76`), `IFBench` (`50`), `GPQA Diamond` (`40`), `LiveCodeBench v6` (`40`), and `AIME 2026` (`30`) at `medium`, plus `RULER 32K/64K/112K` (`36`), `LongBench-v2 short` (`30`), and `Video MP4 Temporal` (`4`) at `xhigh` (`258`, `251`, and `256` correct out of `306` for BF16, `FP8`, and `NVFP4`). The `2,725`-evaluation accuracy table below uses the default BF16 table; `optional_ple_fp8/` is converted by our script from the upstream `Intel` BF16 shard with a 41-point MSE global scale in the native `vLLM` `F8_E4M3` layout also used by [`Qwen/Qwen3.8-Flash-Next-FP8`](https://huggingface.co/Qwen/Qwen3.8-Flash-Next-FP8) (which uses unclipped `amax/448`). Consistent with `llm-compressor#3469`, compressing the table lowers host RAM and download size without speeding up decode steps.*
 
 ## Paired Accuracy Evaluation (`128K` Context Window, `0` Truncations)
 
@@ -94,13 +94,13 @@ All accuracy columns below use a uniform **0–100% scale** (`pass@1` paired eva
 ```bash
 uv sync --locked && uv run --locked pytest -q
 
-# 1. Recommended (>= 192 GiB RAM, 115.2 GiB total): download delta + optional_ple_fp8/ + ONLY 1.24 GiB (model-00017 + tokenizer) from Intel
-uv run --locked python src/qwen38_quant/assemble_overlay.py --download --fp8-ple --preset gdn8calib-mtpw4 \
+# 1. Default BF16 N-gram table (>= 262 GiB RAM, matches the 2,725-eval table; also supports 64-96 GiB NVMe disk_offload; 162.9 GiB total, -72.2 GiB vs full download)
+uv run --locked python src/qwen38_quant/assemble_overlay.py --download --preset gdn8calib-mtpw4 \
   --base-dir /models/qwen38-base --delta-dir /models/qwen38-delta \
   --output-dir /models/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4
 
-# 2. Alternative (64-96 GiB NVMe / 128 GiB NVFP4 / >=262 GiB 16-bit BF16, 162.9 GiB total, -72.2 GiB vs full download): omit `--fp8-ple` above,
-# and optionally convert locally to NVFP4 (26.82 GiB, ~4 min) or FP8 (47.68 GiB, ~2 min)
+# 2. Optional low-RAM FP8 (192-256 GiB RAM, 115.2 GiB total, pulls optional_ple_fp8/ + ONLY 1.24 GiB from Intel; verified on 80K PPL + 306-item subset):
+# add `--fp8-ple` to step 1; or on 128 GiB hosts without fast NVMe, convert locally to NVFP4 (26.82 GiB, ~4 min):
 # uv run --locked --extra quant python src/qwen38_quant/quantize_ngram_ple.py \
 #   --source-dir /models/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4 --output-dir /models/ple-nvfp4 --format nvfp4 --patch-overlay-dir /models/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4
 

@@ -2,7 +2,7 @@
 
 [English](README.md) | **简体中文** · **代码与评测**：[GitHub（`walle2077/qwen38-flash-quant`）](https://github.com/walle2077/qwen38-flash-quant) · **权重仓库**：[HuggingFace](https://huggingface.co/nh567/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4) · [ModelScope](https://modelscope.cn/models/QoHpKY/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4)
 
-> **面向 80 GB 显卡 `128K` 多模态部署的增量权重**：仓库内置可选预转换 `FP8` N-gram 嵌入表（`optional_ple_fp8/`，`47.68 GiB`），`>= 192 GiB` 内存主机只需从 [`Intel/Qwen3.8-Flash-Next-W4A16-AutoRound`](https://huggingface.co/Intel/Qwen3.8-Flash-Next-W4A16-AutoRound)（提交 `4c67bf686b7f7fd386bae6b07ab59e8ff1d5b897`）额外拉取 `1.24 GiB`（`model-00017-of-00017.safetensors` 与分词器），总下载仅 `115.2 GiB`。如需 16 位嵌入表（`64–96 GiB` NVMe 或 `>= 262 GiB`）或本地转 `NVFP4`，下载本仓时排除 `optional_ple_fp8/*` 并从 Intel 拉取 `model-00016/00017`（总计 `162.9 GiB`，比全量少下 `72.2 GiB`）。
+> **面向 80 GB 显卡 `128K` 多模态部署的增量权重**：默认组装方式配合上游 [`Intel/Qwen3.8-Flash-Next-W4A16-AutoRound`](https://huggingface.co/Intel/Qwen3.8-Flash-Next-W4A16-AutoRound)（提交 `4c67bf686b7f7fd386bae6b07ab59e8ff1d5b897`）未改动的 `model-00016-of-00017.safetensors` 与 `model-00017-of-00017.safetensors`（总计 `162.9 GiB`，比全量少下 `72.2 GiB`），与下方 `2,725` 题主评测表配置完全一致（适用 `>= 262 GiB` 内存或 `64–96 GiB` NVMe 按需读取）。针对 `192–256 GiB` 内存主机或需减少下载量的场景，本仓另附由脚本基于 Intel 16 位分片转换的可选 `FP8` N-gram 嵌入表（`optional_ple_fp8/`，`47.68 GiB`，只需额外从 Intel 拉取 `1.24 GiB`，总计 `115.2 GiB`；经 `191,902` 词元 `80K` 困惑度与 `306` 题子集检验）。
 > - **显存占用**：加载权重后占 `67.80 GiB`（在单张 A100 80GB 实测可用上限 `79.25 GiB` 内留出 `7.10–7.33 GiB` 即 `135,971–143,321` 个 GPU 键值词元，`0 GiB` 专家卸载）。
 > - **主机物理内存**：支持 **`40.9 GiB`**（NVMe 固态盘按需读取）、**`93.5 GiB`**（`NVFP4` N-gram 嵌入表）、**`170.2 GiB`**（`FP8` N-gram 嵌入表）及 `266.6 GiB`（默认 16 位 N-gram 嵌入表 + `128 GiB` 主机键值缓存）四档配置。
 
@@ -15,12 +15,12 @@
 
 | 适用主机内存 | 51.2B N-gram 嵌入表加载方式 | 嵌入表 + 主机 KV | 容器内存 | GPU KV 词元 | `bs=1` (`tok/s`) | `bs=8` (`tok/s`) | `80K` 困惑度 (`Δ`) | `306` 题准确率§ | McNemar `p` |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| **≥ 262 GiB**（推荐 320–384） | 默认 16 位常驻内存（`cpu_offload`） | `95.4 + 128 GiB` | `266.6 GiB` | `135,971` | `136.5` | `349.5` | `3.5101`（基线） | `84.31%` | 基线 |
-| **≥ 192 GiB**（提速 / 扩主机 KV） | 预转换 `optional_ple_fp8/` 或本地转 `FP8` | `47.7 + 64 GiB` | **`170.2 GiB`** | `139,646` | **`150.0`** | **`367.4`** | **`3.5117`**（`+0.04%`） | `82.03%` | `0.3105` |
+| **≥ 262 GiB**（推荐 320–384，2,725 题主表） | 默认 16 位常驻内存（`cpu_offload`） | `95.4 + 128 GiB` | `266.6 GiB` | `135,971` | `136.5` | `349.5` | `3.5101`（基线） | `84.31%` | 基线 |
+| **≥ 192 GiB**（嵌入表内存减半 / 扩主机 KV） | 可选 `optional_ple_fp8/` 或本地转 `FP8` | `47.7 + 64 GiB` | **`170.2 GiB`** | `139,646` | `150.0` | `367.4` | `3.5117`（`+0.04%`） | `82.03%` | `0.3105` |
 | **128 GiB**（无高速 NVMe） | 本地转 `NVFP4`（`tools/quantize_ngram_ple.py`） | `26.8 + 32 GiB` | **`93.5 GiB`** | `140,871` | `145.1` | `365.8` | `3.5262`（`+0.46%`） | `83.66%` | `0.8450` |
 | **64–96 GiB** + NVMe | 16 位留存固态盘（`disk_offload` + `lazy`） | `95.4 SSD + 32 GiB` | **`40.9 GiB`** | **`143,321`** | `131.7`¶ | `340.1`¶ | `3.5101`（`0.00%`） | `84.31%` | 权重未改 |
 
-*§吞吐列采用合成解码压测（`max_tokens=768`，`xhigh` 档，16 条预设数理与编程提示词见代码仓库 `eval/run_ple_and_runtime_matrix.py`；¶固态盘按需读取在调用 `POSIX_FADV_DONTNEED` 清空页缓存后测得）。`80K` 困惑度覆盖 `191,902` 个词元（`FP8` / `NVFP4` 的 top-1 一致率为 `96.18%` / `95.31%`）。`306` 题单遍 `pass@1` 逐题配对含 `medium` 档 `BFCL v4 Live`（`76`）、`IFBench`（`50`）、`GPQA Diamond`（`40`）、`LiveCodeBench v6`（`40`）、`AIME 2026`（`30`）与 `xhigh` 档 `RULER 32K/64K/112K`（`36`）、`LongBench-v2 short`（`30`）、`Video MP4 Temporal`（`4`），三组答对题数分别为 `258`、`251` 与 `256` 题。`FP8` 嵌入表与本地 NUMA 主机 KV 配置参考 [`Qwen/Qwen3.8-Flash-Next-FP8`](https://huggingface.co/Qwen/Qwen3.8-Flash-Next-FP8)、`llm-compressor#3469` 及 `vLLM` 官方 CPU KV 卸载文档。*
+*§吞吐列按并发数从 16 条预设数理与编程提示词（`BENCH_PROMPTS_16`，见代码仓库 `eval/run_ple_and_runtime_matrix.py`）中取前 `bs` 条执行合成解码压测（`max_tokens=768`，`xhigh` 档；`bs=1` 为单条请求）。`FP8` 与 16 位配置的单步解码耗时基本持平（`bs=1` 为 `16.49` 对 `16.48 ms/步`，`bs=8` 为 `25.98` 对 `25.58 ms/步`）；表内 `FP8` 与 `NVFP4` 标称吞吐偏高源于单轮少数请求下的 `MTP-3` 接受率波动（`bs=1` 为 `54.2%` 对 `45.4%`），在接受率稳定于 `90%–91%` 的 20 题短提示词 `medium` 档中，`FP8` 在 `bs=8` 下为 `619.9` 对 `635.7 tok/s`。¶固态盘按需读取在调用 `POSIX_FADV_DONTNEED` 清空页缓存后测得。`80K` 困惑度覆盖 `191,902` 个词元（`FP8` / `NVFP4` 的 top-1 一致率为 `96.18%` / `95.31%`）。`306` 题单遍 `pass@1` 逐题配对含 `medium` 档 `BFCL v4 Live`（`76`）、`IFBench`（`50`）、`GPQA Diamond`（`40`）、`LiveCodeBench v6`（`40`）、`AIME 2026`（`30`）与 `xhigh` 档 `RULER 32K/64K/112K`（`36`）、`LongBench-v2 short`（`30`）、`Video MP4 Temporal`（`4`），三组答对题数分别为 `258`、`251` 与 `256` 题。下方 `2,725` 题主评测表基于默认 16 位嵌入表；`optional_ple_fp8/` 由本仓脚本基于上游 `Intel` 16 位分片按 41 点均方误差裁剪导出，沿用 `vLLM` 原生及 [`Qwen/Qwen3.8-Flash-Next-FP8`](https://huggingface.co/Qwen/Qwen3.8-Flash-Next-FP8) 采用的 `F8_E4M3` 加全局比例尺格式（官方版采用无裁剪 `amax / 448`）。结合 `llm-compressor#3469` 与本仓单步耗时数据，压缩嵌入表主要降低主机内存与下载体积，不缩短单步解码耗时。*
 
 ## 逐题配对精度评测（`128K` 上下文窗口，`0` 截断）
 
@@ -83,14 +83,14 @@
 set -euo pipefail
 BASE=/models/qwen38-base DELTA=/models/qwen38-gdn8calib-delta MODEL=/models/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4
 
-# 1. 推荐（>= 192 GiB 内存，总计 115.2 GiB，免本地转换）：下载本仓（含 optional_ple_fp8/）并仅从 Intel 拉取 1.24 GiB（model-00017 与分词器）
-modelscope download --model "${QWEN38_GDN8_DELTA_MS_REPO:-QoHpKY/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4}" --local_dir "$DELTA"
-(cd "$DELTA" && sha256sum -c SHA256SUMS && (cd optional_ple_fp8 && sha256sum -c SHA256SUMS))
-modelscope download --model Intel/Qwen3.8-Flash-Next-W4A16-AutoRound --include 'model-00017*' '*.json' '*.jinja' '*.txt' 'merges*' 'vocab*' 'LICENSE*' --local_dir "$BASE"
-python3 "$DELTA/tools/assemble_overlay.py" --preset gdn8calib-mtpw4 --fp8-ple --base-dir "$BASE" --delta-dir "$DELTA" --output-dir "$MODEL"
+# 1. 默认 16 位嵌入表（>= 262 GiB 内存，与下方 2,725 题评测一致；亦支持 64-96 GiB NVMe 按需读取；总计 162.9 GiB，比全量少下 72.2 GiB）
+modelscope download --model "${QWEN38_GDN8_DELTA_MS_REPO:-QoHpKY/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4}" --exclude 'optional_ple_fp8/*' --local_dir "$DELTA"
+(cd "$DELTA" && sha256sum -c SHA256SUMS)
+modelscope download --model Intel/Qwen3.8-Flash-Next-W4A16-AutoRound --include 'model-00016*' 'model-00017*' '*.json' '*.jinja' '*.txt' 'merges*' 'vocab*' 'LICENSE*' --local_dir "$BASE"
+python3 "$DELTA/tools/assemble_overlay.py" --preset gdn8calib-mtpw4 --base-dir "$BASE" --delta-dir "$DELTA" --output-dir "$MODEL"
 
-# 2. 备选（64-96 GiB NVMe / 128 GiB 本地转 NVFP4 / >=262 GiB 16 位未改，总计 162.9 GiB，比全量少下 72.2 GiB）：
-# 下载本仓时加 `--exclude 'optional_ple_fp8/*'`、拉取 Intel 时增加 `'model-00016*'`、组装时去掉 `--fp8-ple`；
+# 2. 可选省内存 FP8（192-256 GiB 内存，总计 115.2 GiB，经 80K 困惑度与 306 题子集检验）：
+# 去掉上方 `--exclude 'optional_ple_fp8/*'` 与 `'model-00016*'`，核验 `(cd "$DELTA/optional_ple_fp8" && sha256sum -c SHA256SUMS)`，并在组装命令加上 `--fp8-ple`；
 # 128 GiB 无高速 NVMe 主机可再本地转为 NVFP4（26.82 GiB，需安装 torch 与 safetensors）：
 # python3 "$DELTA/tools/quantize_ngram_ple.py" --source-dir "$MODEL" --output-dir /models/ple-nvfp4 --format nvfp4 --patch-overlay-dir "$MODEL"
 
@@ -100,4 +100,4 @@ docker compose -f "$DELTA/deploy/compose.a100_80gb_128k_mm_gdn8calib_mtpw4.yaml"
 docker update --cpuset-mems "$QWEN38_NUMA_MEM_NODE" qwen38-vllm && docker start qwen38-vllm
 ```
 
-- **使用提示与许可协议**：合成解码压测（`768` 词元）使用代码仓库 `eval/run_ple_and_runtime_matrix.py` 中的 16 条预设数理与编程提示词（`BENCH_PROMPTS_16`，固定 `max_tokens=768`，`xhigh` 档）；`RULER`、`IFBench` 与 `RealWorldQA` 均取自公开真实题集。¶`RULER` 对照组运行于 `1 Hz` NVML 采集接入前（耗时 `73.8 → 33.5 min`）。‖`bs=10` 下无 MTP 的 `Intel` 启用 `--max-num-seqs 16`，4 位 `MTP-3` 为 `--max-num-seqs 8`。`FP8` 嵌入表与本地 NUMA 主机 KV 实践参考 `Qwen/Qwen3.8-Flash-Next-FP8`、`llm-compressor#3469` 与 `vLLM` 文档。`1–8` 路并发保持静态 `MTP-3`（动态步数表在 80 GB 显存下实测降速 `45.9%–56.1%`）；纯文档问答轮次请不传 `tools` 或传入 `tool_choice="none"`（上游 `vLLM` [#57541](https://github.com/vllm-project/vllm/issues/57541)）。校验见 [`SHA256SUMS`](SHA256SUMS)，溯源见 [`DERIVATION.txt`](DERIVATION.txt)。权重遵循 **[Qwen Community License 1.0](LICENSE)**，`tools/` 与 [`walle2077/qwen38-flash-quant`](https://github.com/walle2077/qwen38-flash-quant) 采用 **[Apache-2.0](tools/LICENSE-Apache-2.0)** 许可；联系邮箱：[hel978961@gmail.com](mailto:hel978961@gmail.com)。
+- **使用提示与许可协议**：合成解码压测（`768` 词元）按并发数从代码仓库 `eval/run_ple_and_runtime_matrix.py` 的 `BENCH_PROMPTS_16`（16 条预设数理与编程提示词）中取前 `bs` 条执行（固定 `max_tokens=768`，`xhigh` 档）；`RULER`、`IFBench` 与 `RealWorldQA` 均取自公开真实题集。¶`RULER` 对照组运行于 `1 Hz` NVML 采集接入前（耗时 `73.8 → 33.5 min`）。‖`bs=10` 下无 MTP 的 `Intel` 启用 `--max-num-seqs 16`，4 位 `MTP-3` 为 `--max-num-seqs 8`。`1–8` 路并发保持静态 `MTP-3`（动态步数表在 80 GB 显存下实测降速 `45.9%–56.1%`）；纯文档问答轮次请不传 `tools` 或传入 `tool_choice="none"`（上游 `vLLM` [#57541](https://github.com/vllm-project/vllm/issues/57541)）。校验见 [`SHA256SUMS`](SHA256SUMS)，溯源见 [`DERIVATION.txt`](DERIVATION.txt)。权重遵循 **[Qwen Community License 1.0](LICENSE)**，`tools/` 与 [`walle2077/qwen38-flash-quant`](https://github.com/walle2077/qwen38-flash-quant) 采用 **[Apache-2.0](tools/LICENSE-Apache-2.0)** 许可；联系邮箱：[hel978961@gmail.com](mailto:hel978961@gmail.com)。

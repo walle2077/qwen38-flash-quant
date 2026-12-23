@@ -2,7 +2,7 @@
 
 [English](README.md) | **简体中文** · **代码与脚本**：[GitHub（`walle2077/qwen38-flash-quant`）](https://github.com/walle2077/qwen38-flash-quant) · **权重仓库**：[HuggingFace](https://huggingface.co/nh567/Qwen3.8-Flash-Next-W4A16-AutoRound-MTP-INT4-MSE) · [ModelScope](https://modelscope.cn/models/QoHpKY/Qwen3.8-Flash-Next-W4A16-AutoRound-MTP-INT4-MSE)
 
-> **增量权重说明**：需叠加于 [`Intel/Qwen3.8-Flash-Next-W4A16-AutoRound`](https://huggingface.co/Intel/Qwen3.8-Flash-Next-W4A16-AutoRound)（提交 `4c67bf686b7f7fd386bae6b07ab59e8ff1d5b897`）之上使用。本仓库替换 `model_extra_tensors.safetensors`（从 `4.86` 降至 `1.39 GiB`，**缩减 `3.47 GiB` 显存**）与 3 个 JSON 元数据文件，主干 48 层权重保持不变。支持 `>= 262 GiB` 主机内存（默认 16 位 N-gram 嵌入表驻留主机内存 + `128 GiB` 主机键值缓存），也可使用 `tools/quantize_ngram_ple.py` 就地转换嵌入表（`FP8` `47.68 GiB`，适用 `>= 192 GiB` 内存并可提速及腾出约 `48 GiB` 给主机键值缓存；`NVFP4` `26.82 GiB`，适用 `128 GiB` 且无高速 NVMe 主机），或通过本地 NVMe 固态盘按需读取（`--engram-config '{"disk_offload":true}' --safetensors-load-strategy lazy`，容器内存约 `41 GiB`）。
+> **增量权重说明**：需叠加于 [`Intel/Qwen3.8-Flash-Next-W4A16-AutoRound`](https://huggingface.co/Intel/Qwen3.8-Flash-Next-W4A16-AutoRound)（提交 `4c67bf686b7f7fd386bae6b07ab59e8ff1d5b897`）之上使用。本仓库替换 `model_extra_tensors.safetensors`（从 `4.86` 降至 `1.39 GiB`，**缩减 `3.47 GiB` 显存**）与 3 个 JSON 元数据文件，主干 48 层权重保持不变。支持 `>= 262 GiB` 主机内存（默认 16 位 N-gram 嵌入表驻留主机内存 + `128 GiB` 主机键值缓存），也可使用 `tools/quantize_ngram_ple.py` 就地转换嵌入表（`FP8` `47.68 GiB`，适用 `>= 192 GiB` 内存，将嵌入表内存减半并腾出约 `48 GiB` 给主机键值缓存，单步解码耗时与 16 位基本持平；`NVFP4` `26.82 GiB`，适用 `128 GiB` 且无高速 NVMe 主机），或通过本地 NVMe 固态盘按需读取（`--engram-config '{"disk_offload":true}' --safetensors-load-strategy lazy`，容器内存约 `41 GiB`）。
 
 ## 量化配置与适用硬件
 
