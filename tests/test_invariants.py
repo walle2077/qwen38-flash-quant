@@ -313,6 +313,110 @@ def test_assemble_overlay_hardlinks_and_negative_controls(tmp_path: Path) -> Non
             output_dir=out_dir,
         )
 
+    # Positive control: ple_dir hosted inside delta_dir (`optional_ple_fp8/`) must assemble cleanly
+    nested_fp8 = delta_dir / "optional_ple_fp8"
+    nested_fp8.mkdir()
+    (nested_fp8 / "model-00016-of-00017.safetensors").write_bytes(b"FP8_PLE_DATA")
+    (nested_fp8 / "config.json").write_text(
+        json.dumps({"text_config": {"ple_embedding_dtype": "float8_e4m3fn"}}) + "\n",
+        encoding="utf-8",
+    )
+    fp8_idx = {
+        "weight_map": {
+            "w1": "model-00001-of-00017.safetensors",
+            "w16": "model-00016-of-00017.safetensors",
+            "w17": "model-00017-of-00017.safetensors",
+            "w_mtp": "model_extra_tensors.safetensors",
+            f"{PLE_EMBED_PREFIX}.weight_scale": "model-00016-of-00017.safetensors",
+        }
+    }
+    (nested_fp8 / "model.safetensors.index.json").write_text(
+        json.dumps(fp8_idx) + "\n", encoding="utf-8"
+    )
+    fp8_hash = compute_sha256(nested_fp8 / "model-00016-of-00017.safetensors")
+    (nested_fp8 / "SHA256SUMS").write_text(
+        f"{fp8_hash}  model-00016-of-00017.safetensors\n", encoding="utf-8"
+    )
+    fp8_summary = assemble_checkpoint_overlay(
+        base_dir=base_dir,
+        delta_dir=delta_dir,
+        ple_dir=nested_fp8,
+        output_dir=out_dir,
+    )
+    assert fp8_summary["ple_embedding_dtype"] == "float8_e4m3fn"
+    assert fp8_summary["verified_ple_sha256_count"] == 1
+    assert (
+        out_dir / "model-00016-of-00017.safetensors"
+    ).read_bytes() == b"FP8_PLE_DATA"
+
+
+def test_release_tools_standalone_execution_and_cli_flags(tmp_path: Path) -> None:
+    import subprocess
+    import sys
+
+    repo_root = Path(__file__).resolve().parents[1]
+    src_tools = {
+        "assemble_overlay.py": (
+            repo_root / "src/qwen38_quant/assemble_overlay.py"
+        ).read_bytes(),
+        "quantize_ngram_ple.py": (
+            repo_root / "src/qwen38_quant/quantize_ngram_ple.py"
+        ).read_bytes(),
+    }
+    rel_tool_dirs = [
+        repo_root / "releases/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4/tools",
+        repo_root / "releases/Qwen3.8-Flash-Next-W4A16-AutoRound-MTP-INT4-MSE/tools",
+    ]
+    for tdir in rel_tool_dirs:
+        for fname, expected_bytes in src_tools.items():
+            assert (tdir / fname).read_bytes() == expected_bytes, (
+                f"{tdir / fname} drifted from src/qwen38_quant/{fname}"
+            )
+            # Isolated mode (`-I`, cwd=tmp_path) guarantees standalone execution without qwen38_quant installed
+            res = subprocess.run(
+                [sys.executable, "-I", str(tdir / fname), "--help"],
+                cwd=tmp_path,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            assert res.returncode == 0, res.stderr
+
+    # Verify `--download` and `--fp8-ple` flags exist and mutually exclusive control fails cleanly
+    asm = rel_tool_dirs[0] / "assemble_overlay.py"
+    help_out = subprocess.run(
+        [sys.executable, "-I", str(asm), "--help"],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    assert "--download" in help_out
+    assert "--fp8-ple" in help_out
+
+    bad = subprocess.run(
+        [
+            sys.executable,
+            "-I",
+            str(asm),
+            "--fp8-ple",
+            "--ple-dir",
+            str(tmp_path / "p"),
+            "--base-dir",
+            str(tmp_path / "b"),
+            "--delta-dir",
+            str(tmp_path / "d"),
+            "--output-dir",
+            str(tmp_path / "o"),
+        ],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert bad.returncode != 0
+    assert "mutually exclusive" in bad.stderr
+
 
 def test_ple_shard16_metadata_and_streaming_header_invariants() -> None:
     import struct
@@ -379,6 +483,36 @@ def test_ple_shard16_metadata_and_streaming_header_invariants() -> None:
     # Negative control: unknown format must fail
     with pytest.raises(ValueError, match="Unsupported ple_format"):
         patch_ple_config_and_index(base_cfg, base_idx, ple_format="int2", num_shards=2)
+
+
+def test_streaming_safetensors_reader_zero_mmap_and_truncation_control(
+    tmp_path: Path,
+) -> None:
+    from qwen38_quant.quantize_ngram_ple import _StreamingSafetensorsReader
+
+    # Write a minimal valid safetensors file without requiring torch in lightweight pytest env
+    specs = [
+        TensorSpec("a.weight", "U8", (2, 4)),
+        TensorSpec("b.scale", "F32", (1,)),
+    ]
+    hdr, _ = build_safetensors_header_bytes(specs, metadata={"format": "pt"})
+    payload = bytes(range(8)) + b"\x00\x00\x80\x3f"  # 1.0f32
+    sf_path = tmp_path / "sample.safetensors"
+    sf_path.write_bytes(hdr + payload)
+
+    with _StreamingSafetensorsReader(sf_path) as rd:
+        assert rd.keys() == ["a.weight", "b.scale"]
+        assert rd.get_shape("a.weight") == (2, 4)
+        assert rd.get_shape("b.scale") == (1,)
+
+    # Negative control: truncated payload must fail loudly instead of silently reading zeros
+    bad_path = tmp_path / "truncated.safetensors"
+    bad_path.write_bytes(hdr + payload[:-1])
+    with (
+        pytest.raises(RuntimeError, match="Truncated safetensors payload"),
+        _StreamingSafetensorsReader(bad_path),
+    ):
+        pass
 
 
 def test_summarize_stream_timings_positive_and_negative_controls() -> None:

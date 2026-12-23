@@ -35,13 +35,27 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from qwen38_quant.assemble_overlay import (
-    assemble_checkpoint_overlay,
-    compute_sha256,
-    validate_distinct_directories,
-)
+try:
+    from qwen38_quant.assemble_overlay import (
+        assemble_checkpoint_overlay,
+        compute_sha256,
+        validate_distinct_directories,
+    )
+except ModuleNotFoundError:
+    import sys
+
+    _script_dir = str(Path(__file__).resolve().parent)
+    if _script_dir not in sys.path:
+        sys.path.insert(0, _script_dir)
+    from assemble_overlay import (  # type: ignore[import-not-found]
+        assemble_checkpoint_overlay,
+        compute_sha256,
+        validate_distinct_directories,
+    )
 
 if TYPE_CHECKING:
+    from typing import Self
+
     import torch
 
 PLE_SHARD_FILENAME = "model-00016-of-00017.safetensors"
@@ -448,6 +462,91 @@ def _write_tensor_raw_bytes(fp: Any, tensor_cpu: torch.Tensor) -> int:
     return written
 
 
+class _StreamingSafetensorsReader:
+    """Zero-mmap streaming reader for large `.safetensors` files (>100 GiB safe on <32 GiB RAM hosts)."""
+
+    def __init__(self, path: Path) -> None:
+        self._path = path
+        self._fp: Any = None
+        self._header: dict[str, Any] = {}
+        self._data_base: int = 0
+
+    def __enter__(self) -> Self:
+        self._fp = self._path.open("rb")
+        raw_len = self._fp.read(8)
+        if len(raw_len) != 8:
+            raise RuntimeError(f"Truncated safetensors header length in {self._path}")
+        (header_len,) = struct.unpack("<Q", raw_len)
+        raw_hdr = self._fp.read(header_len)
+        if len(raw_hdr) != header_len:
+            raise RuntimeError(f"Truncated safetensors header JSON in {self._path}")
+        self._header = json.loads(raw_hdr.decode("utf-8"))
+        self._data_base = 8 + header_len
+        file_size = self._path.stat().st_size
+        max_end = max(
+            (
+                int(meta["data_offsets"][1])
+                for k, meta in self._header.items()
+                if k != "__metadata__"
+            ),
+            default=0,
+        )
+        if file_size < self._data_base + max_end:
+            raise RuntimeError(
+                f"Truncated safetensors payload in {self._path}: "
+                f"size={file_size} < expected={self._data_base + max_end}"
+            )
+        return self
+
+    def __exit__(self, exc_type: object, exc: object, tb: object) -> None:
+        if self._fp is not None:
+            self._fp.close()
+            self._fp = None
+
+    def keys(self) -> list[str]:
+        return [k for k in self._header if k != "__metadata__"]
+
+    def get_shape(self, key: str) -> tuple[int, ...]:
+        return tuple(int(d) for d in self._header[key]["shape"])
+
+    def get_tensor(self, key: str) -> torch.Tensor:
+        import torch
+
+        dtype_map = {
+            "BF16": torch.bfloat16,
+            "F32": torch.float32,
+            "F16": torch.float16,
+            "F8_E4M3": torch.float8_e4m3fn,
+            "U8": torch.uint8,
+            "I8": torch.int8,
+            "I32": torch.int32,
+            "I64": torch.int64,
+        }
+        meta = self._header[key]
+        dtype_tag = meta["dtype"]
+        if dtype_tag not in dtype_map:
+            raise ValueError(f"Unsupported safetensors dtype {dtype_tag!r} for {key}")
+        dtype = dtype_map[dtype_tag]
+        shape = tuple(int(d) for d in meta["shape"])
+        off0, off1 = int(meta["data_offsets"][0]), int(meta["data_offsets"][1])
+        nbytes = off1 - off0
+        out = torch.empty(shape, dtype=dtype, device="cpu")
+        flat_u8 = out.view(torch.uint8).reshape(-1)
+        if flat_u8.numel() != nbytes:
+            raise RuntimeError(
+                f"Byte-length mismatch for {key}: header={nbytes}, shape*dtype={flat_u8.numel()}"
+            )
+        mv = memoryview(flat_u8.numpy())
+        self._fp.seek(self._data_base + off0)
+        pos = 0
+        while pos < nbytes:
+            n = self._fp.readinto(mv[pos:])
+            if not n:
+                raise EOFError(f"Unexpected EOF reading {key} from {self._path}")
+            pos += n
+        return out
+
+
 def export_ple_shard16(
     *,
     source_dir: Path,
@@ -460,7 +559,6 @@ def export_ple_shard16(
     device_str: str = "auto",
 ) -> dict[str, Any]:
     import torch
-    from safetensors import safe_open
 
     cfg_source = config_dir if config_dir is not None else source_dir
     named_dirs = [("source_dir", source_dir), ("output_dir", output_dir)]
@@ -489,8 +587,8 @@ def export_ple_shard16(
     shard_entries: list[tuple[int, str, tuple[int, int]]] = []
     fp8_samples: list[torch.Tensor] = []
 
-    with safe_open(str(src_shard_path), framework="pt", device="cpu") as sf:
-        raw_keys = list(sf.keys())
+    with _StreamingSafetensorsReader(src_shard_path) as sf:
+        raw_keys = sf.keys()
         for k in raw_keys:
             m = PLE_SHARD_KEY_RE.match(k)
             if m is None:
@@ -498,8 +596,7 @@ def export_ple_shard16(
                     f"Unexpected non-PLE tensor {k!r} in {src_shard_path}; "
                     f"expected only {PLE_EMBED_PREFIX}.shard_<i>.weight"
                 )
-            sl = sf.get_slice(k)
-            shp = tuple(int(d) for d in sl.get_shape())
+            shp = sf.get_shape(k)
             if len(shp) != 2:
                 raise ValueError(f"Expected 2D PLE shard for {k}, got shape {shp}")
             shard_entries.append((int(m.group(1)), k, (shp[0], shp[1])))
@@ -595,9 +692,9 @@ def export_ple_shard16(
         "max_abs": 0.0,
     }
 
-    # Pass 2: stream quantized tensors directly to disk
+    # Pass 2: stream quantized tensors directly to disk (zero mmap)
     with (
-        safe_open(str(src_shard_path), framework="pt", device="cpu") as sf,
+        _StreamingSafetensorsReader(src_shard_path) as sf,
         tmp_shard_path.open("wb") as out_fp,
     ):
         out_fp.write(header_bytes)
@@ -631,8 +728,8 @@ def export_ple_shard16(
 
     os.replace(tmp_shard_path, dst_shard_path)
 
-    # Read back header + global scale via official Rust safetensors to verify structural integrity
-    with safe_open(str(dst_shard_path), framework="pt", device="cpu") as verify_sf:
+    # Read back header + global scale via zero-mmap streaming reader to verify structural integrity
+    with _StreamingSafetensorsReader(dst_shard_path) as verify_sf:
         loaded_keys = set(verify_sf.keys())
         expected_keys = {s.name for s in specs}
         if loaded_keys != expected_keys:

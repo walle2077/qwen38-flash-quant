@@ -110,13 +110,26 @@ def verify_sha256sums_file(directory: Path) -> list[str]:
     return verified
 
 
-def validate_distinct_directories(named_dirs: list[tuple[str, Path]]) -> None:
+def validate_distinct_directories(
+    named_dirs: list[tuple[str, Path]],
+    *,
+    allow_child_pairs: set[tuple[str, str]] | None = None,
+) -> None:
+    allowed = allow_child_pairs or set()
     resolved = [(label, p.resolve()) for label, p in named_dirs]
     for i in range(len(resolved)):
         for j in range(i + 1, len(resolved)):
             n1, p1 = resolved[i]
             n2, p2 = resolved[j]
-            if p1 == p2 or p1 in p2.parents or p2 in p1.parents:
+            if p1 == p2:
+                raise ValueError(
+                    f"{n1} ({p1}) and {n2} ({p2}) must be distinct, non-nested directories"
+                )
+            if p1 in p2.parents and (n1, n2) in allowed:
+                continue
+            if p2 in p1.parents and (n2, n1) in allowed:
+                continue
+            if p1 in p2.parents or p2 in p1.parents:
                 raise ValueError(
                     f"{n1} ({p1}) and {n2} ({p2}) must be distinct, non-nested directories"
                 )
@@ -226,6 +239,7 @@ def selective_download(
     base_dir: Path,
     delta_dir: Path,
     skip_base_ple: bool = False,
+    include_optional_fp8_ple: bool = False,
     base_repo_override: str | None = None,
     delta_repo_override: str | None = None,
     base_revision: str = UPSTREAM_BASE_REVISION,
@@ -242,6 +256,9 @@ def selective_download(
     ignore_patterns: list[str] = list(pinfo["base_ignore_patterns"])
     if skip_base_ple and "model-00016-of-00017.safetensors" not in ignore_patterns:
         ignore_patterns.append("model-00016-of-00017.safetensors")
+    delta_ignore_patterns: list[str] | None = (
+        None if include_optional_fp8_ple else ["optional_ple_fp8/*"]
+    )
 
     base_dir.mkdir(parents=True, exist_ok=True)
     delta_dir.mkdir(parents=True, exist_ok=True)
@@ -261,6 +278,7 @@ def selective_download(
         snapshot_download(
             repo_id=delta_repo,
             local_dir=str(delta_dir),
+            ignore_patterns=delta_ignore_patterns,
         )
     elif source == "modelscope":
         from modelscope.hub.snapshot_download import (
@@ -278,6 +296,7 @@ def selective_download(
         ms_snapshot_download(
             model_id=delta_repo,
             local_dir=str(delta_dir),
+            ignore_file_pattern=delta_ignore_patterns,
         )
     else:
         raise ValueError(
@@ -300,7 +319,10 @@ def assemble_checkpoint_overlay(
     ]
     if ple_dir is not None:
         named_dirs.append(("ple_dir", ple_dir))
-    validate_distinct_directories(named_dirs)
+    validate_distinct_directories(
+        named_dirs,
+        allow_child_pairs={("delta_dir", "ple_dir")},
+    )
 
     verified_delta_files: list[str] = []
     verified_ple_files: list[str] = []
@@ -344,10 +366,23 @@ def main() -> None:
         help="Delta preset controlling selective upstream allow/ignore patterns.",
     )
     parser.add_argument(
+        "--download",
+        action="store_true",
+        help="Shorthand for `--download-source hf` when `--download-source` is not explicitly set.",
+    )
+    parser.add_argument(
         "--download-source",
         choices=("none", "hf", "modelscope"),
         default="none",
         help="Optionally download missing base/delta files from HuggingFace ('hf') or ModelScope ('modelscope').",
+    )
+    parser.add_argument(
+        "--fp8-ple",
+        action="store_true",
+        help=(
+            "Use the pre-converted FP8 N-gram embedding table under `<delta-dir>/optional_ple_fp8` "
+            "(47.68 GiB) and skip downloading upstream 95.37 GiB 16-bit model-00016-of-00017.safetensors."
+        ),
     )
     parser.add_argument(
         "--base-dir",
@@ -380,19 +415,33 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    if args.download_source != "none":
+    if args.fp8_ple and args.ple_dir is not None:
+        parser.error("--fp8-ple and --ple-dir are mutually exclusive")
+
+    download_source = args.download_source
+    if args.download and download_source == "none":
+        download_source = "hf"
+
+    ple_dir = args.delta_dir / "optional_ple_fp8" if args.fp8_ple else args.ple_dir
+    include_optional_fp8_ple = args.fp8_ple or (
+        ple_dir is not None
+        and ple_dir.resolve() == (args.delta_dir / "optional_ple_fp8").resolve()
+    )
+
+    if download_source != "none":
         selective_download(
-            source=args.download_source,
+            source=download_source,
             preset=args.preset,
             base_dir=args.base_dir,
             delta_dir=args.delta_dir,
-            skip_base_ple=(args.ple_dir is not None),
+            skip_base_ple=(ple_dir is not None),
+            include_optional_fp8_ple=include_optional_fp8_ple,
         )
 
     summary = assemble_checkpoint_overlay(
         base_dir=args.base_dir,
         delta_dir=args.delta_dir,
-        ple_dir=args.ple_dir,
+        ple_dir=ple_dir,
         output_dir=args.output_dir,
         verify_sha256=not args.skip_sha256,
     )

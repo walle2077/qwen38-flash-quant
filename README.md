@@ -24,7 +24,7 @@ File `model-00016-of-00017.safetensors` stores the `51.20B` Layer-2 N-gram `per_
 | Host RAM Tier | 51.2B N-gram Table Mode | Table + Host KV | Container RAM | GPU KV Tokens | `bs=1` (`tok/s`) | `bs=8` (`tok/s`) | `80K` PPL (`Δ`) | `306`-Item Acc§ | McNemar `p` |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
 | **≥ 262 GiB** (320–384 rec.) | Default BF16 (`cpu_offload`) | `95.4 + 128 GiB` | `266.6 GiB` | `135,971` | `136.5` | `349.5` | `3.5101` (base) | `84.31%` | baseline |
-| **≥ 192 GiB** (faster / larger KV) | Local `FP8` (`31.56 dB` SNR) | `47.7 + 64 GiB` | **`170.2 GiB`** | `139,646` | **`150.0`** | **`367.4`** | **`3.5117`** (`+0.04%`) | `82.03%` | `0.3105` |
+| **≥ 192 GiB** (faster / larger KV) | Pre-converted / local `FP8` (`31.56 dB` SNR) | `47.7 + 64 GiB` | **`170.2 GiB`** | `139,646` | **`150.0`** | **`367.4`** | **`3.5117`** (`+0.04%`) | `82.03%` | `0.3105` |
 | **128 GiB** (no fast NVMe) | Local `NVFP4` (`21.30 dB` SNR) | `26.8 + 32 GiB` | **`93.5 GiB`** | `140,871` | `145.1` | `365.8` | `3.5262` (`+0.46%`) | `83.66%` | `0.8450` |
 | **64–96 GiB** + NVMe | BF16 on SSD (`disk_offload` + `lazy`) | `95.4 SSD + 32 GiB` | **`40.9 GiB`** | **`143,321`** | `131.7`¶ | `340.1`¶ | `3.5101` (`0.00%`) | `84.31%` | identical |
 
@@ -94,14 +94,15 @@ All accuracy columns below use a uniform **0–100% scale** (`pass@1` paired eva
 ```bash
 uv sync --locked && uv run --locked pytest -q
 
-# 1. Selective download (-78.4 GiB saved) + Docker-safe hardlink overlay assembly
-uv run --locked python src/qwen38_quant/assemble_overlay.py --download --preset gdn8calib-mtpw4 \
+# 1. Recommended (>= 192 GiB RAM, 115.2 GiB total): download delta + optional_ple_fp8/ + ONLY 1.24 GiB (model-00017 + tokenizer) from Intel
+uv run --locked python src/qwen38_quant/assemble_overlay.py --download --fp8-ple --preset gdn8calib-mtpw4 \
   --base-dir /models/qwen38-base --delta-dir /models/qwen38-delta \
   --output-dir /models/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4
 
-# 2. Optional: convert N-gram table to FP8 (47.68 GiB, ~2 min; for >=192 GiB hosts to boost throughput & free ~48 GiB for host KV) or NVFP4 (26.82 GiB, ~4 min; for 128 GiB hosts without fast NVMe)
-uv run --locked --extra quant python src/qwen38_quant/quantize_ngram_ple.py \
-  --source-dir /models/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4 --output-dir /models/ple-fp8 --format fp8 --patch-overlay-dir /models/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4
+# 2. Alternative (64-96 GiB NVMe / 128 GiB NVFP4 / >=262 GiB 16-bit BF16, 162.9 GiB total, -72.2 GiB vs full download): omit `--fp8-ple` above,
+# and optionally convert locally to NVFP4 (26.82 GiB, ~4 min) or FP8 (47.68 GiB, ~2 min)
+# uv run --locked --extra quant python src/qwen38_quant/quantize_ngram_ple.py \
+#   --source-dir /models/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4 --output-dir /models/ple-nvfp4 --format nvfp4 --patch-overlay-dir /models/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4
 
 # 3. Serve 80GB 128K multimodal container (see compose header for 41 GiB NVMe disk_offload / 94 GiB NVFP4 env presets)
 export QWEN38_MODEL_DIR=/models/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4 QWEN38_NUMA_MEM_NODE=1

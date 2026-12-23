@@ -2,7 +2,7 @@
 
 [English](README.md) | **简体中文** · **代码与评测**：[GitHub（`walle2077/qwen38-flash-quant`）](https://github.com/walle2077/qwen38-flash-quant) · **权重仓库**：[HuggingFace](https://huggingface.co/nh567/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4) · [ModelScope](https://modelscope.cn/models/QoHpKY/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4)
 
-> **面向 80 GB 显卡 `128K` 多模态部署的增量权重**：仅需从 [`Intel/Qwen3.8-Flash-Next-W4A16-AutoRound`](https://huggingface.co/Intel/Qwen3.8-Flash-Next-W4A16-AutoRound)（提交 `4c67bf686b7f7fd386bae6b07ab59e8ff1d5b897`）按需拉取未改动的两个权重文件 `model-00016-of-00017.safetensors`（51.2B N-gram 嵌入表）与 `model-00017-of-00017.safetensors`（输入词嵌入、输出词表投影与视觉编码器）及分词器文件，免去 `78.4 GiB` 重复下载。
+> **面向 80 GB 显卡 `128K` 多模态部署的增量权重**：仓库内置可选预转换 `FP8` N-gram 嵌入表（`optional_ple_fp8/`，`47.68 GiB`），`>= 192 GiB` 内存主机只需从 [`Intel/Qwen3.8-Flash-Next-W4A16-AutoRound`](https://huggingface.co/Intel/Qwen3.8-Flash-Next-W4A16-AutoRound)（提交 `4c67bf686b7f7fd386bae6b07ab59e8ff1d5b897`）额外拉取 `1.24 GiB`（`model-00017-of-00017.safetensors` 与分词器），总下载仅 `115.2 GiB`。如需 16 位嵌入表（`64–96 GiB` NVMe 或 `>= 262 GiB`）或本地转 `NVFP4`，下载本仓时排除 `optional_ple_fp8/*` 并从 Intel 拉取 `model-00016/00017`（总计 `162.9 GiB`，比全量少下 `72.2 GiB`）。
 > - **显存占用**：加载权重后占 `67.80 GiB`（在单张 A100 80GB 实测可用上限 `79.25 GiB` 内留出 `7.10–7.33 GiB` 即 `135,971–143,321` 个 GPU 键值词元，`0 GiB` 专家卸载）。
 > - **主机物理内存**：支持 **`40.9 GiB`**（NVMe 固态盘按需读取）、**`93.5 GiB`**（`NVFP4` N-gram 嵌入表）、**`170.2 GiB`**（`FP8` N-gram 嵌入表）及 `266.6 GiB`（默认 16 位 N-gram 嵌入表 + `128 GiB` 主机键值缓存）四档配置。
 
@@ -16,7 +16,7 @@
 | 适用主机内存 | 51.2B N-gram 嵌入表加载方式 | 嵌入表 + 主机 KV | 容器内存 | GPU KV 词元 | `bs=1` (`tok/s`) | `bs=8` (`tok/s`) | `80K` 困惑度 (`Δ`) | `306` 题准确率§ | McNemar `p` |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
 | **≥ 262 GiB**（推荐 320–384） | 默认 16 位常驻内存（`cpu_offload`） | `95.4 + 128 GiB` | `266.6 GiB` | `135,971` | `136.5` | `349.5` | `3.5101`（基线） | `84.31%` | 基线 |
-| **≥ 192 GiB**（提速 / 扩主机 KV） | 本地转 `FP8`（`tools/quantize_ngram_ple.py`） | `47.7 + 64 GiB` | **`170.2 GiB`** | `139,646` | **`150.0`** | **`367.4`** | **`3.5117`**（`+0.04%`） | `82.03%` | `0.3105` |
+| **≥ 192 GiB**（提速 / 扩主机 KV） | 预转换 `optional_ple_fp8/` 或本地转 `FP8` | `47.7 + 64 GiB` | **`170.2 GiB`** | `139,646` | **`150.0`** | **`367.4`** | **`3.5117`**（`+0.04%`） | `82.03%` | `0.3105` |
 | **128 GiB**（无高速 NVMe） | 本地转 `NVFP4`（`tools/quantize_ngram_ple.py`） | `26.8 + 32 GiB` | **`93.5 GiB`** | `140,871` | `145.1` | `365.8` | `3.5262`（`+0.46%`） | `83.66%` | `0.8450` |
 | **64–96 GiB** + NVMe | 16 位留存固态盘（`disk_offload` + `lazy`） | `95.4 SSD + 32 GiB` | **`40.9 GiB`** | **`143,321`** | `131.7`¶ | `340.1`¶ | `3.5101`（`0.00%`） | `84.31%` | 权重未改 |
 
@@ -83,14 +83,16 @@
 set -euo pipefail
 BASE=/models/qwen38-base DELTA=/models/qwen38-gdn8calib-delta MODEL=/models/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4
 
-# 1. 下载本增量权重并仅按需拉取上游未改动的两个文件（model-00016/00017-of-00017.safetensors）与分词器（节省 78.4 GiB 流量）
+# 1. 推荐（>= 192 GiB 内存，总计 115.2 GiB，免本地转换）：下载本仓（含 optional_ple_fp8/）并仅从 Intel 拉取 1.24 GiB（model-00017 与分词器）
 modelscope download --model "${QWEN38_GDN8_DELTA_MS_REPO:-QoHpKY/Qwen3.8-Flash-Next-W4A16-GDN8Calib-FP32-MTPW4}" --local_dir "$DELTA"
-(cd "$DELTA" && sha256sum -c SHA256SUMS)
-modelscope download --model Intel/Qwen3.8-Flash-Next-W4A16-AutoRound --include 'model-00016*' 'model-00017*' '*.json' '*.jinja' '*.txt' 'merges*' 'vocab*' --local_dir "$BASE"
-python3 "$DELTA/tools/assemble_overlay.py" --preset gdn8calib-mtpw4 --base-dir "$BASE" --delta-dir "$DELTA" --output-dir "$MODEL"
+(cd "$DELTA" && sha256sum -c SHA256SUMS && (cd optional_ple_fp8 && sha256sum -c SHA256SUMS))
+modelscope download --model Intel/Qwen3.8-Flash-Next-W4A16-AutoRound --include 'model-00017*' '*.json' '*.jinja' '*.txt' 'merges*' 'vocab*' 'LICENSE*' --local_dir "$BASE"
+python3 "$DELTA/tools/assemble_overlay.py" --preset gdn8calib-mtpw4 --fp8-ple --base-dir "$BASE" --delta-dir "$DELTA" --output-dir "$MODEL"
 
-# 2. 可选：将 N-gram 嵌入表文件就地转为 FP8（47.68 GiB，约 2 分钟；适用 ≥ 192 GiB 内存，提速并腾出约 48 GiB 给主机 KV）或 NVFP4（26.82 GiB，约 4 分钟；适用 128 GiB 且无高速 NVMe 主机）
-# python3 "$DELTA/tools/quantize_ngram_ple.py" --source-dir "$MODEL" --output-dir /models/ple-fp8 --format fp8 --patch-overlay-dir "$MODEL"
+# 2. 备选（64-96 GiB NVMe / 128 GiB 本地转 NVFP4 / >=262 GiB 16 位未改，总计 162.9 GiB，比全量少下 72.2 GiB）：
+# 下载本仓时加 `--exclude 'optional_ple_fp8/*'`、拉取 Intel 时增加 `'model-00016*'`、组装时去掉 `--fp8-ple`；
+# 128 GiB 无高速 NVMe 主机可再本地转为 NVFP4（26.82 GiB，需安装 torch 与 safetensors）：
+# python3 "$DELTA/tools/quantize_ngram_ple.py" --source-dir "$MODEL" --output-dir /models/ple-nvfp4 --format nvfp4 --patch-overlay-dir "$MODEL"
 
 # 3. 启动容器（如需 41 GiB NVMe 按需读取模式，先 export QWEN38_ENGRAM_CONFIG='{"disk_offload":true}' QWEN38_LOAD_STRATEGY=lazy QWEN38_KV_OFFLOAD_GB=32 QWEN38_SHM_SIZE=48g QWEN38_MEM_LIMIT=96g）
 export QWEN38_MODEL_DIR="$MODEL" QWEN38_NUMA_MEM_NODE=1
